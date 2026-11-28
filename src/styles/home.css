@@ -602,8 +602,8 @@
 .home .h-pan-tabs button span:not(:empty){background:var(--rosa);color:#fff;border-radius:999px;padding:1px 7px;font-size:12px;margin-left:4px}
 .home .h-pan-help{background:#fdf3f6;border-radius:14px;padding:12px 14px;font-size:14px;color:#4a4a55;margin:0 0 14px}
 .home .h-pan-res{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
-.home .h-pan-r{background:#fff;border:1px solid #ebe7e1;border-left:5px solid #c9c3da;border-radius:16px;padding:16px 18px;display:flex;flex-direction:column;gap:4px}
-.home .h-pan-r.apartada{border-left-color:#f0b429}.home .h-pan-r.confirmada{border-left-color:#2f9e63}.home .h-pan-r.rechazada,.home .h-pan-r.vencida{opacity:.7}
+.home .h-pan-r{background:#fff;border:1px solid #ebe7e1;border-radius:16px;padding:16px 18px;display:flex;flex-direction:column;gap:4px}
+.home .h-pan-r.apartada{border-color:#f3d48a;background:#fffbf0}.home .h-pan-r.confirmada{border-color:#b9e2c9;background:#f6fcf8}.home .h-pan-r.rechazada,.home .h-pan-r.vencida{opacity:.7}
 .home .h-pan-r b{font-size:17px;color:var(--ink)}
 .home .h-pan-r p{margin:0;color:#4a4a55;font-size:14.5px}
 .home .h-pan-tag{align-self:flex-start;font-size:12px;font-weight:800;padding:3px 10px;border-radius:999px;background:#f2f1f5;color:#5c5470}

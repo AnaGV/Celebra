@@ -1,0 +1,433 @@
+---
+/**
+ * /admin/presupuesto/ — herramienta interna para armar una cotización y enviarla en PDF.
+ * Todo pasa en el navegador: no se guarda nada en el servidor (los borradores quedan en
+ * este teléfono/computador, en localStorage). Los datos de pago salen de src/config/site.ts.
+ */
+import Base from '../../layouts/Base.astro';
+import '../../styles/home.css';
+import { site } from '../../config/site';
+import { tipos, packs } from '../../config/celebra';
+
+const sugerencias = [
+  ...packs.map((p) => p.name),
+  'Piñata', 'Piñata elaborada', 'Chupetera', 'Cotillón (unidad)', 'Bolsitas de recuerdo', 'Arco de globos',
+  'Globos y decoración', 'Cartel con nombre', 'Centro de mesa', 'Toppers para torta', 'Invitación digital',
+];
+const cfg = {
+  wa: site.contact.localWhatsappDisplay,
+  ig: site.contact.instagramHandle,
+  web: 'somoscelebrave.com',
+  pm: site.payments.pagoMovil,
+  bn: site.payments.binance,
+  tipos: tipos.map((t) => t.name),
+};
+---
+
+<Base image="/img/og-celebra.jpg" title="Presupuestos · Admin Celebra" description="Armar y enviar cotizaciones en PDF.">
+  <meta name="robots" content="noindex" slot="head" />
+  <div class="home">
+    <header class="h-pan-top"><a href="/"><img src="/img/marca/logo.webp" width="1000" height="437" alt="Celebra" /></a><span>Admin · <a href="/admin/aliados/">Aliados</a> · <a href="/admin/pedidos/">Pedidos</a> · <b>Presupuestos</b></span></header>
+    <main class="h-wrap h-pan pr" id="pr" data-cfg={JSON.stringify(cfg)}>
+      <div class="h-adm-intro">
+        <p><b>Arma la cotización, revisa el total y toca «Compartir PDF»</b> para mandarla por WhatsApp. Lo que escribes se guarda solo en este equipo.</p>
+      </div>
+
+      <section class="pr-box">
+        <h2>1. Cliente</h2>
+        <div class="pr-grid">
+          <label>Nombre<input name="cliente" autocomplete="off" placeholder="Ej.: María Pérez" /></label>
+          <label>WhatsApp<input name="tel" inputmode="tel" autocomplete="off" placeholder="0414-1234567" /></label>
+          <label>Correo <small>(opcional, para enviarla después)</small><input name="correo" type="email" autocomplete="off" placeholder="cliente@correo.com" /></label>
+          <label>Fecha de la fiesta<input name="fecha" type="date" /></label>
+          <label>Tipo de fiesta<input name="tipo" list="pr-tipos" autocomplete="off" placeholder="Cumpleaños infantil" /></label>
+          <label>Temática<input name="tematica" autocomplete="off" placeholder="Ej.: Safari, tonos verdes" /></label>
+        </div>
+        <datalist id="pr-tipos">{cfg.tipos.map((t) => <option value={t} />)}</datalist>
+      </section>
+
+      <section class="pr-box">
+        <h2>2. Lo que incluye</h2>
+        <div class="pr-head" aria-hidden="true"><span>Descripción</span><span>Cant.</span><span>Precio $</span><span>Total</span><span></span></div>
+        <ul class="pr-items" id="pr-items"></ul>
+        <button type="button" class="h-btn h-btn-line pr-add" id="pr-add">+ Agregar otra línea</button>
+        <datalist id="pr-sug">{sugerencias.map((s) => <option value={s} />)}</datalist>
+      </section>
+
+      <section class="pr-box">
+        <h2>3. Ajustes</h2>
+        <div class="pr-grid">
+          <label>Delivery ($)<input name="delivery" type="number" min="0" step="0.5" inputmode="decimal" placeholder="0" /></label>
+          <label>Descuento
+            <span class="pr-desc"><input name="descuento" type="number" min="0" step="0.5" inputmode="decimal" placeholder="0" />
+              <select name="descTipo" aria-label="Tipo de descuento"><option value="usd">$</option><option value="pct">%</option></select></span>
+          </label>
+          <label>Abono para apartar (%)<input name="abono" type="number" min="0" max="100" step="5" inputmode="numeric" value="50" /></label>
+          <label>Válida por (días)<input name="validez" type="number" min="1" step="1" inputmode="numeric" value="7" /></label>
+          <label>Tasa BCV (Bs por $)<input name="tasa" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Cargando…" /><small id="pr-tasa-info"></small></label>
+          <label class="pr-check"><input name="pagos" type="checkbox" checked /> Incluir datos de pago (Pago Móvil y Binance)</label>
+        </div>
+        <label class="pr-notas">Notas para el cliente
+          <textarea name="notas" rows="3">Los precios en bolívares se calculan a la tasa BCV del día del pago. La fecha queda apartada al recibir el abono.</textarea>
+        </label>
+      </section>
+
+      <section class="pr-box pr-res" aria-live="polite">
+        <h2>Resumen</h2>
+        <dl id="pr-res"></dl>
+      </section>
+
+      <div class="pr-acc">
+        <button type="button" class="h-btn" id="pr-share">Compartir PDF</button>
+        <button type="button" class="h-btn h-btn-line" id="pr-dl">Descargar PDF</button>
+        <a class="h-btn h-btn-line" id="pr-wa" target="_blank" rel="noopener" hidden>Abrir el chat del cliente</a>
+        <button type="button" class="pr-nuevo" id="pr-nuevo">Empezar uno nuevo</button>
+      </div>
+      <p class="pr-aviso" id="pr-aviso" role="status" hidden></p>
+
+      <section class="pr-box" id="pr-hist-box" hidden>
+        <h2>Presupuestos recientes</h2>
+        <ul class="pr-hist" id="pr-hist"></ul>
+      </section>
+    </main>
+  </div>
+</Base>
+
+<style is:global>
+  .pr{max-width:760px;padding-bottom:64px}
+  .pr-box{background:#fff;border:1px solid #ece6e9;border-radius:16px;padding:18px 16px;margin:14px 0}
+  .pr-box h2{margin:0 0 12px;font-size:17px;font-weight:800;letter-spacing:-0.01em}
+  .pr-grid{display:grid;grid-template-columns:1fr;gap:12px}
+  @media (min-width:640px){.pr-grid{grid-template-columns:1fr 1fr}}
+  .pr label{display:flex;flex-direction:column;gap:5px;font-size:14px;font-weight:600;color:#16171a}
+  .pr label small{font-weight:400;color:#6b6b73}
+  .pr input,.pr select,.pr textarea{font:inherit;font-weight:400;font-size:16px;padding:10px 12px;border:1px solid #d9d2d6;border-radius:10px;background:#fff;color:#16171a;min-width:0;width:100%;box-sizing:border-box}
+  .pr input:focus,.pr select:focus,.pr textarea:focus{outline:2px solid #db3978;outline-offset:1px;border-color:#db3978}
+  .pr-desc{display:flex;gap:6px}.pr-desc select{width:72px;flex:none}
+  .pr label.pr-check{flex-direction:row;align-items:center;gap:8px;font-weight:500}
+  .pr-check input{width:20px;height:20px;accent-color:#db3978}
+  .pr-notas{margin-top:12px}
+  .pr-head{display:none}
+  .pr-items{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+  .pr-items li{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px;border:1px solid #f0e8ec;border-radius:12px;background:#fdf8f5}
+  .pr-items li .d{grid-column:1/-1}
+  .pr-items li .t{align-self:center;font-weight:700;font-variant-numeric:tabular-nums}
+  .pr-items li .x{justify-self:end;align-self:center;border:0;background:none;color:#9a3d5f;font:inherit;font-size:14px;text-decoration:underline;cursor:pointer;padding:6px}
+  @media (min-width:640px){
+    .pr-head{display:grid;grid-template-columns:1fr 70px 100px 90px 32px;gap:8px;font-size:13px;color:#6b6b73;padding:0 12px 6px}
+    .pr-items li{grid-template-columns:1fr 70px 100px 90px 32px;align-items:center;background:none;border:0;border-bottom:1px solid #f0e8ec;border-radius:0;padding:4px 12px 10px}
+    .pr-items li .d{grid-column:auto}
+    .pr-items li .x{font-size:0;text-decoration:none}.pr-items li .x::before{content:'✕';font-size:16px}
+  }
+  .pr-items .lbl{font-size:12px;color:#6b6b73;font-weight:500}
+  @media (min-width:640px){.pr-items .lbl{display:none}}
+  .pr-add{margin-top:12px}
+  .pr-res dl{display:grid;grid-template-columns:1fr auto;gap:6px 0;margin:0;font-variant-numeric:tabular-nums}
+  .pr-res dt{color:#4a4a52;padding-right:16px}.pr-res dd{margin:0;text-align:right;font-weight:600}
+  .pr-res .tot{font-size:20px;font-weight:800;color:#16171a;border-top:1px solid #ece6e9;padding-top:8px;margin-top:4px}
+  .pr-res .bs{color:#6b6b73;font-weight:500}
+  .pr-res .ab{color:#b0285f}
+  .pr-acc{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 6px}
+  .pr-acc .h-btn{flex:1 1 180px;justify-content:center;text-align:center}
+  .pr-nuevo{flex-basis:100%;border:0;background:none;color:#6b6b73;text-decoration:underline;font:inherit;font-size:14px;padding:8px;cursor:pointer}
+  .pr-aviso{background:#eaf7ef;color:#1d6b3a;border-radius:10px;padding:10px 12px;font-size:14px}
+  .pr-hist{list-style:none;margin:0;padding:0}
+  .pr-hist li{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid #f0e8ec;font-size:14px}
+  .pr-hist li:last-child{border-bottom:0}
+  .pr-hist button{border:1px solid #d9d2d6;background:#fff;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
+</style>
+
+<script>
+  import { jsPDF } from 'jspdf';
+
+  const raiz = document.getElementById('pr')!;
+  const cfg = JSON.parse(raiz.dataset.cfg || '{}');
+  const $ = <T extends HTMLElement = HTMLInputElement>(n: string) => raiz.querySelector(`[name="${n}"]`) as unknown as T;
+  const lista = document.getElementById('pr-items')!;
+  const KEY = 'celebra-presupuesto', HIST = 'celebra-presupuestos';
+  const CAMPOS = ['cliente', 'tel', 'correo', 'fecha', 'tipo', 'tematica', 'delivery', 'descuento', 'descTipo', 'abono', 'validez', 'tasa', 'notas'];
+
+  type Item = { d: string; c: number; p: number };
+  type Datos = Record<string, string> & { items?: any; pagos?: any; num?: any; creado?: any };
+
+  const lsGet = (k: string) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
+  const lsSet = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+  const n = (v: unknown) => { const x = parseFloat(String(v ?? '').replace(',', '.')); return isFinite(x) ? x : 0; };
+  const usd = (v: number) => '$' + v.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const bs = (v: number) => 'Bs. ' + v.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  let num = '';
+  let creado = '';
+  function nuevoNumero() {
+    const d = new Date();
+    const base = `${String(d.getFullYear()).slice(2)}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+    const cont = (lsGet('celebra-presupuesto-cont') || {}) as Record<string, number>;
+    cont[base] = (cont[base] || 0) + 1; lsSet('celebra-presupuesto-cont', { [base]: cont[base] });
+    return `${base}-${String(cont[base]).padStart(2, '0')}`;
+  }
+
+  function fila(it: Item = { d: '', c: 1, p: 0 }) {
+    const li = document.createElement('li');
+    li.innerHTML = `<label class="d"><span class="lbl">Descripción</span><input list="pr-sug" autocomplete="off" placeholder="Ej.: Piñata de Safari (grande)"></label>
+      <label><span class="lbl">Cantidad</span><input type="number" min="1" step="1" inputmode="numeric"></label>
+      <label><span class="lbl">Precio unitario $</span><input type="number" min="0" step="0.5" inputmode="decimal" placeholder="0"></label>
+      <span class="t"></span><button type="button" class="x" aria-label="Quitar línea">Quitar</button>`;
+    const [d, c, p] = li.querySelectorAll('input');
+    d.value = it.d; c.value = String(it.c || 1); p.value = it.p ? String(it.p) : '';
+    li.querySelector('.x')!.addEventListener('click', () => { li.remove(); if (!lista.children.length) fila(); calcular(); });
+    lista.append(li);
+    return li;
+  }
+
+  function leerItems(): Item[] {
+    return [...lista.children].map((li) => { const [d, c, p] = li.querySelectorAll('input'); return { d: d.value.trim(), c: n(c.value) || 0, p: n(p.value) }; });
+  }
+
+  function cuentas() {
+    const items = leerItems().filter((i) => i.d || i.p);
+    const sub = items.reduce((s, i) => s + i.c * i.p, 0);
+    const del = n($('delivery').value);
+    const dv = n($('descuento').value);
+    const desc = $<HTMLSelectElement>('descTipo').value === 'pct' ? (sub * Math.min(dv, 100)) / 100 : Math.min(dv, sub);
+    const total = Math.max(0, sub + del - desc);
+    const abPct = Math.min(100, Math.max(0, n($('abono').value)));
+    const abono = Math.round(total * abPct) / 100;
+    const tasa = n($('tasa').value);
+    return { items, sub, del, desc, total, abPct, abono, saldo: total - abono, tasa };
+  }
+
+  function calcular() {
+    for (const li of lista.children) { const [, c, p] = li.querySelectorAll('input'); (li.querySelector('.t') as HTMLElement).textContent = usd(n(c.value) * n(p.value)); }
+    const k = cuentas();
+    const filas: [string, string, string?][] = [['Subtotal', usd(k.sub)]];
+    if (k.del) filas.push(['Delivery', usd(k.del)]);
+    if (k.desc) filas.push(['Descuento', '− ' + usd(k.desc)]);
+    filas.push(['Total', usd(k.total), 'tot']);
+    if (k.tasa) filas.push(['En bolívares', bs(k.total * k.tasa), 'bs']);
+    if (k.abPct && k.abPct < 100) { filas.push([`Abono para apartar (${k.abPct}%)`, usd(k.abono) + (k.tasa ? ` · ${bs(k.abono * k.tasa)}` : ''), 'ab']); filas.push(['Resta al entregar', usd(k.saldo)]); }
+    document.getElementById('pr-res')!.innerHTML = filas.map(([a, b, c]) => `<dt class="${c || ''}">${a}</dt><dd class="${c || ''}">${b}</dd>`).join('');
+    const tel = telWa($('tel').value);
+    const wa = document.getElementById('pr-wa') as HTMLAnchorElement;
+    wa.hidden = !tel;
+    if (tel) wa.href = `https://wa.me/${tel}`;
+    guardar();
+  }
+
+  function telWa(t: string) {
+    let d = t.replace(/\D/g, '');
+    if (!d) return '';
+    if (/^0?4(1[246]|2[46])\d{7}$/.test(d)) d = '58' + d.replace(/^0/, '');
+    return d.length >= 10 ? d : '';
+  }
+
+  function datos(): Datos {
+    const o: Datos = {} as Datos;
+    for (const c of CAMPOS) o[c] = ($(c) as any).value;
+    o.items = leerItems(); o.pagos = $('pagos').checked; o.num = num; o.creado = creado;
+    return o;
+  }
+  function guardar() { lsSet(KEY, datos()); }
+  function cargar(o: Datos | null) {
+    lista.innerHTML = '';
+    num = o?.num || nuevoNumero(); creado = o?.creado || new Date().toISOString();
+    for (const c of CAMPOS) if (o && o[c] != null && c !== 'tasa') ($(c) as any).value = o[c];
+    if (o?.tasa) $('tasa').value = o.tasa;
+    if (o && typeof o.pagos === 'boolean') $('pagos').checked = o.pagos;
+    (o?.items?.length ? o.items : [undefined]).forEach((i: Item) => fila(i));
+    calcular();
+  }
+
+  // ---------- historial ----------
+  function alHistorial() {
+    const d = datos(); const k = cuentas();
+    const h = ((lsGet(HIST) || []) as any[]).filter((x) => x.num !== d.num);
+    h.unshift({ ...d, total: k.total, guardado: Date.now() });
+    lsSet(HIST, h.slice(0, 20)); pintarHist();
+  }
+  function pintarHist() {
+    const h = (lsGet(HIST) || []) as any[];
+    const box = document.getElementById('pr-hist-box')!; box.hidden = !h.length;
+    const ul = document.getElementById('pr-hist')!; ul.innerHTML = '';
+    for (const x of h) {
+      const li = document.createElement('li');
+      const s = document.createElement('span'); s.textContent = `N.º ${x.num} · ${x.cliente || 'Sin nombre'} · ${usd(x.total || 0)}`;
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Abrir';
+      b.addEventListener('click', () => { cargar(x); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+      li.append(s, b); ul.append(li);
+    }
+  }
+
+  // ---------- PDF ----------
+  let logo: string | null = null;
+  async function cargarLogo() {
+    if (logo) return logo;
+    try {
+      const b = await (await fetch('/img/correo/logo.png')).blob();
+      logo = await new Promise<string>((ok) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.readAsDataURL(b); });
+    } catch { logo = null; }
+    return logo;
+  }
+
+  const fechaLarga = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); if (!y) return ''; return new Date(y, m - 1, d).toLocaleDateString('es-VE', { day: 'numeric', month: 'long', year: 'numeric' }); };
+
+  async function hacerPdf() {
+    const k = cuentas(); const d = datos();
+    const doc = new jsPDF({ unit: 'pt', format: 'letter' });
+    const W = 612, M = 48, ROSA: [number, number, number] = [219, 57, 120], TINTA: [number, number, number] = [22, 23, 26], GRIS: [number, number, number] = [110, 110, 118], CREMA: [number, number, number] = [253, 246, 240];
+    let y = M;
+    const lg = await cargarLogo();
+    if (lg) doc.addImage(lg, 'PNG', M, y - 6, 120, 52);
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(22); doc.setTextColor(...TINTA);
+    doc.text('Cotización', W - M, y + 12, { align: 'right' });
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(...GRIS);
+    const hoy = new Date(creado || Date.now());
+    const vence = new Date(hoy.getTime() + Math.max(1, n(d.validez)) * 86400e3);
+    const f = (x: Date) => x.toLocaleDateString('es-VE', { day: 'numeric', month: 'long', year: 'numeric' });
+    doc.text(`N.º ${num}`, W - M, y + 28, { align: 'right' });
+    doc.text(`Fecha: ${f(hoy)}`, W - M, y + 41, { align: 'right' });
+    doc.text(`Válida hasta: ${f(vence)}`, W - M, y + 54, { align: 'right' });
+    y += 72;
+    doc.setDrawColor(...ROSA); doc.setLineWidth(2); doc.line(M, y, W - M, y);
+    y += 24;
+
+    // Cliente y fiesta
+    doc.setFontSize(9); doc.setTextColor(...ROSA); doc.setFont('helvetica', 'bold');
+    doc.text('PARA', M, y); doc.text('LA FIESTA', W / 2 + 10, y);
+    y += 15; doc.setFontSize(11); doc.setTextColor(...TINTA);
+    const izq = [d.cliente || '—', d.tel ? `WhatsApp: ${d.tel}` : '', d.correo || ''].filter(Boolean);
+    const der = [d.tipo || '', d.tematica ? `Temática: ${d.tematica}` : '', d.fecha ? `Fecha: ${fechaLarga(d.fecha)}` : ''].filter(Boolean);
+    const alto = Math.max(izq.length, der.length || 1);
+    izq.forEach((t, i) => { doc.setFont('helvetica', i ? 'normal' : 'bold'); doc.text(doc.splitTextToSize(t, W / 2 - M - 10)[0], M, y + i * 15); });
+    der.forEach((t, i) => { doc.setFont('helvetica', i ? 'normal' : 'bold'); doc.text(doc.splitTextToSize(t, W / 2 - M - 10)[0], W / 2 + 10, y + i * 15); });
+    if (!der.length) { doc.setFont('helvetica', 'normal'); doc.setTextColor(...GRIS); doc.text('Por definir', W / 2 + 10, y); }
+    y += alto * 15 + 18;
+
+    // Tabla
+    const cx = { d: M + 10, c: W - M - 200, p: W - M - 110, t: W - M - 10 };
+    doc.setFillColor(...ROSA); doc.roundedRect(M, y, W - 2 * M, 26, 6, 6, 'F');
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(255, 255, 255);
+    doc.text('Descripción', cx.d, y + 17); doc.text('Cant.', cx.c, y + 17, { align: 'center' });
+    doc.text('Precio', cx.p, y + 17, { align: 'right' }); doc.text('Total', cx.t, y + 17, { align: 'right' });
+    y += 26;
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(10.5); doc.setTextColor(...TINTA);
+    const items = k.items.length ? k.items : [{ d: '—', c: 0, p: 0 }];
+    items.forEach((it, i) => {
+      const lineas = doc.splitTextToSize(it.d || '—', cx.c - cx.d - 30);
+      const h = Math.max(24, lineas.length * 13 + 11);
+      if (y + h > 700) { doc.addPage(); y = M; }
+      if (i % 2 === 0) { doc.setFillColor(...CREMA); doc.rect(M, y, W - 2 * M, h, 'F'); }
+      doc.text(lineas, cx.d, y + 16);
+      doc.text(String(it.c || ''), cx.c, y + 16, { align: 'center' });
+      doc.text(usd(it.p), cx.p, y + 16, { align: 'right' });
+      doc.text(usd(it.c * it.p), cx.t, y + 16, { align: 'right' });
+      y += h;
+    });
+    doc.setDrawColor(236, 230, 233); doc.setLineWidth(1); doc.line(M, y, W - M, y);
+    y += 20;
+
+    // Totales
+    const tx = W - M - 10, lx = W - M - 230;
+    const fila = (a: string, b: string, op: { bold?: boolean; size?: number; color?: [number, number, number] } = {}) => {
+      doc.setFont('helvetica', op.bold ? 'bold' : 'normal'); doc.setFontSize(op.size || 10.5); doc.setTextColor(...(op.color || TINTA));
+      doc.text(a, lx, y); doc.text(b, tx, y, { align: 'right' }); y += (op.size || 10.5) + 7;
+    };
+    fila('Subtotal', usd(k.sub));
+    if (k.del) fila('Delivery', usd(k.del));
+    if (k.desc) fila('Descuento', '- ' + usd(k.desc));
+    y += 2; doc.setDrawColor(...TINTA); doc.setLineWidth(0.8); doc.line(lx, y - 10, tx, y - 10); y += 6;
+    fila('Total', usd(k.total), { bold: true, size: 15 });
+    if (k.tasa) fila(`En bolívares (tasa BCV ${k.tasa.toLocaleString('es-VE', { minimumFractionDigits: 2 })})`, bs(k.total * k.tasa), { color: GRIS, size: 9.5 });
+
+    if (k.abPct && k.abPct < 100 && k.total) {
+      y += 8;
+      doc.setFillColor(252, 233, 241); doc.roundedRect(M, y, W - 2 * M, 46, 8, 8, 'F');
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.setTextColor(...ROSA);
+      doc.text(`Para apartar la fecha: abono del ${k.abPct}%`, M + 14, y + 19);
+      doc.text(usd(k.abono) + (k.tasa ? `  ·  ${bs(k.abono * k.tasa)}` : ''), W - M - 14, y + 19, { align: 'right' });
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(...TINTA);
+      doc.text(`Resta al entregar: ${usd(k.saldo)}`, M + 14, y + 35);
+      y += 62;
+    } else y += 10;
+
+    // Datos de pago
+    if (d.pagos) {
+      if (y > 620) { doc.addPage(); y = M; }
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(...ROSA); doc.text('FORMAS DE PAGO', M, y); y += 15;
+      doc.setFontSize(10); doc.setTextColor(...TINTA);
+      const pm = cfg.pm || {}, bn = cfg.bn || {};
+      doc.setFont('helvetica', 'bold'); doc.text('Pago Móvil', M, y); doc.text('Binance Pay (USDT)', W / 2 + 10, y); y += 14;
+      doc.setFont('helvetica', 'normal');
+      const a = [pm.bank, pm.phone && `Teléfono: ${pm.phone}`, pm.idDocument && `C.I.: ${pm.idDocument}`, pm.holder && `Titular: ${pm.holder}`].filter(Boolean) as string[];
+      const b = [bn.payId && `Pay ID: ${bn.payId}`, bn.accountName && `Usuario: ${bn.accountName}`].filter(Boolean) as string[];
+      a.forEach((t, i) => doc.text(t, M, y + i * 13)); b.forEach((t, i) => doc.text(t, W / 2 + 10, y + i * 13));
+      y += Math.max(a.length, b.length) * 13 + 12;
+    }
+
+    // Notas
+    if (d.notas?.trim()) {
+      if (y > 660) { doc.addPage(); y = M; }
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(...ROSA); doc.text('NOTAS', M, y); y += 14;
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(...GRIS);
+      const l = doc.splitTextToSize(d.notas.trim(), W - 2 * M); doc.text(l, M, y); y += l.length * 13;
+    }
+
+    // Pie
+    const pies = doc.getNumberOfPages();
+    for (let p = 1; p <= pies; p++) {
+      doc.setPage(p);
+      doc.setDrawColor(...ROSA); doc.setLineWidth(1); doc.line(M, 742, W - M, 742);
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(...ROSA);
+      doc.text('Tu idea, nuestra fiesta', M, 758);
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...GRIS);
+      doc.text(`WhatsApp ${cfg.wa}  ·  ${cfg.ig}  ·  ${cfg.web}`, W - M, 758, { align: 'right' });
+    }
+    return doc;
+  }
+
+  const nombreArchivo = () => { const c = ($('cliente').value || '').trim().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, ''); return `Cotizacion-Celebra-${num}${c ? '-' + c : ''}.pdf`; };
+  function aviso(t: string) { const a = document.getElementById('pr-aviso')!; a.textContent = t; a.hidden = false; setTimeout(() => (a.hidden = true), 6000); }
+
+  document.getElementById('pr-dl')!.addEventListener('click', async () => {
+    const doc = await hacerPdf(); doc.save(nombreArchivo()); alHistorial(); aviso('PDF descargado. Ahora adjúntalo en el chat del cliente.');
+  });
+  document.getElementById('pr-share')!.addEventListener('click', async () => {
+    const doc = await hacerPdf(); alHistorial();
+    const file = new File([doc.output('blob')], nombreArchivo(), { type: 'application/pdf' });
+    const nav: any = navigator;
+    if (nav.canShare && nav.canShare({ files: [file] })) {
+      try { await nav.share({ files: [file], title: 'Cotización Celebra', text: `Hola${$('cliente').value ? ' ' + $('cliente').value.split(' ')[0] : ''}, te enviamos la cotización de tu fiesta 🎉` }); } catch {}
+    } else { doc.save(nombreArchivo()); aviso('Tu navegador no permite compartir archivos directo: lo descargué para que lo adjuntes.'); }
+  });
+  document.getElementById('pr-nuevo')!.addEventListener('click', () => {
+    if (!confirmarNuevo()) return;
+    alHistorial(); localStorage.removeItem(KEY);
+    for (const c of ['cliente', 'tel', 'correo', 'fecha', 'tipo', 'tematica', 'delivery', 'descuento']) ($(c) as any).value = '';
+    cargar({ tasa: $('tasa').value, notas: $<HTMLTextAreaElement>('notas').value, abono: $('abono').value, validez: $('validez').value } as Datos);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+  let pedirConfirm = false;
+  function confirmarNuevo() {
+    const b = document.getElementById('pr-nuevo')!;
+    if (pedirConfirm) { pedirConfirm = false; b.textContent = 'Empezar uno nuevo'; return true; }
+    pedirConfirm = true; b.textContent = 'Toca otra vez para empezar uno nuevo (este queda en «recientes»)';
+    setTimeout(() => { pedirConfirm = false; b.textContent = 'Empezar uno nuevo'; }, 4000);
+    return false;
+  }
+
+  document.getElementById('pr-add')!.addEventListener('click', () => { const li = fila(); (li.querySelector('input') as HTMLInputElement).focus(); calcular(); });
+  raiz.addEventListener('input', calcular);
+  raiz.addEventListener('change', calcular);
+
+  cargar(lsGet(KEY));
+  pintarHist();
+
+  // Tasa BCV del día (se puede corregir a mano)
+  fetch('/api/tasa').then((r) => r.json()).then((t) => {
+    const info = document.getElementById('pr-tasa-info')!;
+    if (t?.tasa) {
+      if (!$('tasa').value) $('tasa').value = String(t.tasa);
+      info.textContent = `BCV hoy: ${t.tasa}${t.fecha ? ' (' + t.fecha + ')' : ''}`;
+    } else info.textContent = 'No pude leer la tasa: escríbela a mano.';
+    $('tasa').placeholder = '0'; calcular();
+  }).catch(() => { $('tasa').placeholder = 'Escríbela a mano'; });
+</script>
