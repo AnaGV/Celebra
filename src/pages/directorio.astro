@@ -83,7 +83,7 @@ const quitar = `https://wa.me/${c.localWhatsapp}?text=${encodeURIComponent('Hola
 
 <script>
   type Cat = { id: string; nombre: string; icono: string };
-  type Prov = { nombre: string; categorias: string[]; descripcion: string; zona?: string; tel?: string; instagram?: string; placeId?: string; aliado?: string; foto?: string };
+  type Prov = { nombre: string; categorias: string[]; descripcion: string; zona?: string; tel?: string; tel2?: string; instagram?: string; placeId?: string; aliado?: string; foto?: string };
   const { categorias, proveedores, celebra: CELEBRA } = JSON.parse(document.getElementById('dir-data')!.textContent || '{}') as { categorias: Cat[]; proveedores: Prov[]; celebra: string };
   const POR_PAGINA = 9;
   const nombreCat = Object.fromEntries(categorias.map((k) => [k.id, k]));
@@ -130,14 +130,20 @@ const quitar = `https://wa.me/${c.localWhatsapp}?text=${encodeURIComponent('Hola
     if (p.aliado) {
       const a = el('a', 'h-btn h-dir-wa', 'Ver disponibilidad y reservar') as HTMLAnchorElement;
       a.href = '/reservar/?a=' + encodeURIComponent(p.aliado) + '&desde=directorio'; acc.append(a);
-    } else if (p.tel && esCelular(p.tel)) {
-      const a = el('a', 'h-btn h-dir-wa', 'Ir al WhatsApp') as HTMLAnchorElement;
-      a.href = `https://wa.me/${p.tel}?text=${encodeURIComponent(`Hola, ${p.nombre}. Los encontré en el directorio de Celebra (somoscelebrave.com) y quisiera información sobre ${servicio} para una fiesta.`)}`;
-      a.target = '_blank'; a.rel = 'noopener';
-      acc.append(a);
     } else if (p.tel) {
-      const a = el('a', 'h-btn h-dir-tel', 'Llamar ' + telBonito(p.tel)) as HTMLAnchorElement;
-      a.href = 'tel:+' + p.tel; acc.append(a);
+      const nums = [p.tel, p.tel2].filter(Boolean) as string[];
+      nums.forEach((t, i) => {
+        const dos = nums.length > 1;
+        if (esCelular(t)) {
+          const a = el('a', 'h-btn ' + (i ? 'h-btn-line h-dir-wa2' : 'h-dir-wa'), dos ? 'WhatsApp ' + telBonito(t) : 'Ir al WhatsApp') as HTMLAnchorElement;
+          a.href = `https://wa.me/${t}?text=${encodeURIComponent(`Hola, ${p.nombre}. Los encontré en el directorio de Celebra (somoscelebrave.com) y quisiera información sobre ${servicio} para una fiesta.`)}`;
+          a.target = '_blank'; a.rel = 'noopener';
+          acc.append(a);
+        } else {
+          const a = el('a', 'h-btn ' + (i ? 'h-btn-line' : 'h-dir-tel'), 'Llamar ' + telBonito(t)) as HTMLAnchorElement;
+          a.href = 'tel:+' + t; acc.append(a);
+        }
+      });
     }
     if (p.instagram) {
       const a = el('a', 'h-btn h-btn-line', 'Instagram') as HTMLAnchorElement;

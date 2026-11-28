@@ -4,7 +4,7 @@
  *
  * - placeId: identificador de Google Maps (el botón "Ver en Google Maps" lo usa). Opcional.
  * - tel: número con código de país, solo dígitos. Si es celular (412/414/416/424/426) se muestra
- *   "Ir al WhatsApp"; si es fijo (p. ej. 0292) se muestra "Llamar".
+ *   "Ir al WhatsApp"; si es fijo (p. ej. 0292) se muestra "Llamar". tel2: segundo número opcional.
  * - Solo servicios que Celebra NO vende (nada de piñatas, decoración, globos ni cotillón).
  */
 
@@ -30,6 +30,8 @@ export type Proveedor = {
   descripcion: string;
   zona?: string;
   tel?: string;
+  /** Segundo número (opcional); se muestra como un segundo botón. */
+  tel2?: string;
   instagram?: string;
   placeId?: string;
 };
@@ -48,7 +50,7 @@ export const proveedores: Proveedor[] = [
   { nombre: 'La Bodeguita 2707', categorias: ['lugares'], descripcion: 'Restaurante amplio, cómodo para grupos grandes.', zona: 'Av. Enrique Chaumer', tel: '584148300711', placeId: 'ChIJR4GvRVsBM4wR5wKT-GXu3nk' },
   { nombre: 'Enki Restaurant', categorias: ['lugares'], descripcion: 'Restaurante pequeño y acogedor para celebraciones íntimas.', zona: 'Av. Enrique Chaumer', tel: '584148625434', placeId: 'ChIJL9Z4LuEBM4wRs8RfhbrFjTk' },
   // Tortas y dulces
-  { nombre: 'Panadería y Pastelería San José', categorias: ['tortas'], descripcion: 'Panadería tradicional de Caripe con tortas y dulces.', zona: 'Caripe', tel: '582925451536', placeId: 'ChIJpWIPAqQAM4wR0daZJ6SkLEw' },
+  { nombre: 'Panadería y Pastelería San José', categorias: ['tortas'], descripcion: 'Panadería tradicional de Caripe con tortas y dulcería al mayor y detal.', zona: 'Caripe', tel: '584249463665', tel2: '584249086298', placeId: 'ChIJpWIPAqQAM4wR0daZJ6SkLEw' },
   { nombre: 'Panadería y Pastelería El Sol de Torrez', categorias: ['tortas'], descripcion: 'Pastelería con tortas y hojaldres, junto a la plaza.', zona: 'Av. Enrique Chaumer', tel: '584140205410', placeId: 'ChIJWbiioCcBM4wRz3FGVgwRkU8' },
   { nombre: 'Panadería y Pastelería La Fuente del Trigo', categorias: ['tortas'], descripcion: 'Panadería y pastelería con espacio para tomar café.', zona: 'Caripe', placeId: 'ChIJ7dla3ZAAM4wR4ESdpkXjMmA' },
   // Fotografía
