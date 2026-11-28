@@ -82,7 +82,7 @@ const cfg = {
           <label class="pr-check"><input name="pagos" type="checkbox" checked /> Incluir datos de pago (Pago Móvil y Binance)</label>
         </div>
         <label class="pr-notas">Notas para el cliente
-          <textarea name="notas" rows="3">Los precios en bolívares se calculan a la tasa BCV del día del pago. La fecha queda apartada al recibir el abono.</textarea>
+          <textarea name="notas" rows="3">Los montos en bolívares están calculados con la tasa BCV indicada arriba. Si pagas otro día, se calculan con la tasa BCV de ese día. La fecha queda apartada al recibir el abono.</textarea>
         </label>
       </section>
 
@@ -126,10 +126,11 @@ const cfg = {
   .pr-items li{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px;border:1px solid #f0e8ec;border-radius:12px;background:#fdf8f5}
   .pr-items li .d{grid-column:1/-1}
   .pr-items li .t{align-self:center;font-weight:700;font-variant-numeric:tabular-nums}
+  .pr-items li .t small{display:block;font-size:12px;font-weight:500;color:#6b6b73}
   .pr-items li .x{justify-self:end;align-self:center;border:0;background:none;color:#9a3d5f;font:inherit;font-size:14px;text-decoration:underline;cursor:pointer;padding:6px}
   @media (min-width:640px){
-    .pr-head{display:grid;grid-template-columns:1fr 70px 100px 90px 32px;gap:8px;font-size:13px;color:#6b6b73;padding:0 12px 6px}
-    .pr-items li{grid-template-columns:1fr 70px 100px 90px 32px;align-items:center;background:none;border:0;border-bottom:1px solid #f0e8ec;border-radius:0;padding:4px 12px 10px}
+    .pr-head{display:grid;grid-template-columns:1fr 70px 100px 120px 32px;gap:8px;font-size:13px;color:#6b6b73;padding:0 12px 6px}
+    .pr-items li{grid-template-columns:1fr 70px 100px 120px 32px;align-items:center;background:none;border:0;border-bottom:1px solid #f0e8ec;border-radius:0;padding:4px 12px 10px}
     .pr-items li .d{grid-column:auto}
     .pr-items li .x{font-size:0;text-decoration:none}.pr-items li .x::before{content:'✕';font-size:16px}
   }
@@ -146,6 +147,7 @@ const cfg = {
   .pr-res dt{color:#4a4a52;padding-right:16px}.pr-res dd{margin:0;text-align:right;font-weight:600}
   .pr-res .tot{font-size:20px;font-weight:800;color:#16171a;border-top:1px solid #ece6e9;padding-top:8px;margin-top:4px}
   .pr-res .bs{color:#6b6b73;font-weight:500}
+  .pr-res .tot2{font-size:18px;font-weight:800;color:#16171a}
   .pr-res .ab{color:#b0285f}
   .pr-acc{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 6px}
   .pr-acc .h-btn{flex:1 1 180px;justify-content:center;text-align:center}
@@ -222,14 +224,15 @@ const cfg = {
   }
 
   function calcular() {
-    for (const li of [...lista.children, ...servEl.children]) { const [, c, p] = li.querySelectorAll('input'); (li.querySelector('.t') as HTMLElement).textContent = usd(n(c.value) * n(p.value)); }
+    for (const li of [...lista.children, ...servEl.children]) { const [, c, p] = li.querySelectorAll('input'); const v = n(c.value) * n(p.value), ta = n($('tasa').value); (li.querySelector('.t') as HTMLElement).innerHTML = usd(v) + (ta ? `<small>${bs(v * ta)}</small>` : ''); }
     const k = cuentas();
-    const filas: [string, string, string?][] = k.serv.length ? [['Productos', usd(k.subP)], ['Servicio', usd(k.subS)]] : [['Subtotal', usd(k.sub)]];
-    if (k.del) filas.push(['Delivery', usd(k.del)]);
-    if (k.desc) filas.push(['Descuento', '− ' + usd(k.desc)]);
+    const dos = (v: number) => usd(v) + (k.tasa ? ` · ${bs(v * k.tasa)}` : '');
+    const filas: [string, string, string?][] = k.serv.length ? [['Productos', dos(k.subP)], ['Servicio', dos(k.subS)]] : [['Subtotal', dos(k.sub)]];
+    if (k.del) filas.push(['Delivery', dos(k.del)]);
+    if (k.desc) filas.push(['Descuento', '− ' + dos(k.desc)]);
     filas.push(['Total', usd(k.total), 'tot']);
-    if (k.tasa) filas.push(['En bolívares', bs(k.total * k.tasa), 'bs']);
-    if (k.abPct && k.abPct < 100) { filas.push([`Abono para apartar (${k.abPct}%)`, usd(k.abono) + (k.tasa ? ` · ${bs(k.abono * k.tasa)}` : ''), 'ab']); filas.push(['Resta al entregar', usd(k.saldo)]); }
+    if (k.tasa) filas.push(['Total en bolívares', bs(k.total * k.tasa), 'tot2']);
+    if (k.abPct && k.abPct < 100) { filas.push([`Abono para apartar (${k.abPct}%)`, dos(k.abono), 'ab']); filas.push(['Resta al entregar', dos(k.saldo)]); }
     document.getElementById('pr-res')!.innerHTML = filas.map(([a, b, c]) => `<dt class="${c || ''}">${a}</dt><dd class="${c || ''}">${b}</dd>`).join('');
     const tel = telWa($('tel').value);
     const wa = document.getElementById('pr-wa') as HTMLAnchorElement;
@@ -312,7 +315,8 @@ const cfg = {
     doc.text(`N.º ${num}`, W - M, y + 28, { align: 'right' });
     doc.text(`Fecha: ${f(hoy)}`, W - M, y + 41, { align: 'right' });
     doc.text(`Válida hasta: ${f(vence)}`, W - M, y + 54, { align: 'right' });
-    y += 72;
+    if (k.tasa) { doc.setFont('helvetica', 'bold'); doc.setTextColor(...TINTA); doc.text(`Tasa BCV del ${f(hoy)}: ${k.tasa.toLocaleString('es-VE', { minimumFractionDigits: 2 })} Bs por $`, W - M, y + 67, { align: 'right' }); doc.setFont('helvetica', 'normal'); }
+    y += k.tasa ? 82 : 72;
     doc.setDrawColor(...ROSA); doc.setLineWidth(2); doc.line(M, y, W - M, y);
     y += 24;
 
@@ -340,13 +344,19 @@ const cfg = {
       doc.setFont('helvetica', 'normal'); doc.setFontSize(10.5); doc.setTextColor(...TINTA);
       filas.forEach((it, i) => {
         const lineas = doc.splitTextToSize(it.d || '—', cx.c - cx.d - 30);
-        const h = Math.max(24, lineas.length * 13 + 11);
+        const h = Math.max(k.tasa ? 34 : 24, lineas.length * 13 + 11);
         if (y + h > 700) { doc.addPage(); y = M; }
         if (i % 2 === 0) { doc.setFillColor(...CREMA); doc.rect(M, y, W - 2 * M, h, 'F'); }
+        doc.setFontSize(10.5); doc.setTextColor(...TINTA);
         doc.text(lineas, cx.d, y + 16);
         doc.text(String(it.c || ''), cx.c, y + 16, { align: 'center' });
         doc.text(usd(it.p), cx.p, y + 16, { align: 'right' });
         doc.text(usd(it.c * it.p), cx.t, y + 16, { align: 'right' });
+        if (k.tasa) {
+          doc.setFontSize(8.5); doc.setTextColor(...GRIS);
+          doc.text(bs(it.p * k.tasa), cx.p, y + 27, { align: 'right' });
+          doc.text(bs(it.c * it.p * k.tasa), cx.t, y + 27, { align: 'right' });
+        }
         y += h;
       });
       doc.setDrawColor(236, 230, 233); doc.setLineWidth(1); doc.line(M, y, W - M, y);
@@ -358,16 +368,16 @@ const cfg = {
 
     // Totales
     const tx = W - M - 10, lx = W - M - 230;
-    const fila = (a: string, b: string, op: { bold?: boolean; size?: number; color?: [number, number, number] } = {}) => {
+    const fila = (a: string, b: string, op: { bold?: boolean; size?: number; color?: [number, number, number]; v?: number } = {}) => {
       doc.setFont('helvetica', op.bold ? 'bold' : 'normal'); doc.setFontSize(op.size || 10.5); doc.setTextColor(...(op.color || TINTA));
       doc.text(a, lx, y); doc.text(b, tx, y, { align: 'right' }); y += (op.size || 10.5) + 7;
+      if (op.v != null && k.tasa) { doc.setFont('helvetica', op.bold ? 'bold' : 'normal'); doc.setFontSize(op.bold ? 11 : 8.5); doc.setTextColor(...(op.bold ? TINTA : GRIS)); doc.text(bs(op.v * k.tasa), tx, y - (op.bold ? 3 : 5), { align: 'right' }); y += op.bold ? 12 : 6; }
     };
-    if (k.serv.length) { fila('Productos', usd(k.subP)); fila('Servicio', usd(k.subS)); } else fila('Subtotal', usd(k.sub));
-    if (k.del) fila('Delivery', usd(k.del));
-    if (k.desc) fila('Descuento', '- ' + usd(k.desc));
+    if (k.serv.length) { fila('Productos', usd(k.subP), { v: k.subP }); fila('Servicio', usd(k.subS), { v: k.subS }); } else fila('Subtotal', usd(k.sub), { v: k.sub });
+    if (k.del) fila('Delivery', usd(k.del), { v: k.del });
+    if (k.desc) fila('Descuento', '- ' + usd(k.desc), { v: k.desc });
     y += 2; doc.setDrawColor(...TINTA); doc.setLineWidth(0.8); doc.line(lx, y - 10, tx, y - 10); y += 6;
-    fila('Total', usd(k.total), { bold: true, size: 15 });
-    if (k.tasa) fila(`En bolívares (tasa BCV ${k.tasa.toLocaleString('es-VE', { minimumFractionDigits: 2 })})`, bs(k.total * k.tasa), { color: GRIS, size: 9.5 });
+    fila('Total', usd(k.total), { bold: true, size: 15, v: k.total });
 
     if (k.abPct && k.abPct < 100 && k.total) {
       y += 8;
@@ -376,7 +386,7 @@ const cfg = {
       doc.text(`Para apartar la fecha: abono del ${k.abPct}%`, M + 14, y + 19);
       doc.text(usd(k.abono) + (k.tasa ? `  ·  ${bs(k.abono * k.tasa)}` : ''), W - M - 14, y + 19, { align: 'right' });
       doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(...TINTA);
-      doc.text(`Resta al entregar: ${usd(k.saldo)}`, M + 14, y + 35);
+      doc.text(`Resta al entregar: ${usd(k.saldo)}${k.tasa ? ` · ${bs(k.saldo * k.tasa)}` : ''}`, M + 14, y + 35);
       y += 62;
     } else y += 10;
 
