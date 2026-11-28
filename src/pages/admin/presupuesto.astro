@@ -8,6 +8,7 @@ import Base from '../../layouts/Base.astro';
 import '../../styles/home.css';
 import { site } from '../../config/site';
 import { tipos, packs } from '../../config/celebra';
+import { PRECIOS } from '../../config/precios';
 
 const sugerencias = [
   ...packs.map((p) => p.name),
@@ -21,7 +22,9 @@ const cfg = {
   pm: site.payments.pagoMovil,
   bn: site.payments.binance,
   tipos: tipos.map((t) => t.name),
+  precios: Object.fromEntries(PRECIOS.map((x) => [x.nombre, x.usd])),
 };
+const fmt = (n: number) => '$' + n.toFixed(2).replace('.', ',');
 ---
 
 <Base image="/img/og-celebra.jpg" title="Presupuestos · Admin Celebra" description="Armar y enviar cotizaciones en PDF.">
@@ -51,7 +54,8 @@ const cfg = {
         <div class="pr-head" aria-hidden="true"><span>Descripción</span><span>Cant.</span><span>Precio $</span><span>Total</span><span></span></div>
         <ul class="pr-items" id="pr-items"></ul>
         <button type="button" class="h-btn h-btn-line pr-add" id="pr-add">+ Agregar otra línea</button>
-        <datalist id="pr-sug">{sugerencias.map((s) => <option value={s} />)}</datalist>
+        <datalist id="pr-sug">{PRECIOS.map((x) => <option value={x.nombre} label={`${fmt(x.usd)} · ${x.grupo}`} />)}{sugerencias.map((s) => <option value={s} />)}</datalist>
+        <p class="pr-ayuda pr-ayuda-b">Escribe «globo» y elige de la lista: el precio se pone solo. Puedes agregarle el color después, por ejemplo «Globo pastel 9" (25 cm) rosado».</p>
       </section>
 
       <section class="pr-box">
@@ -139,6 +143,7 @@ const cfg = {
   .pr-add{margin-top:12px}
   .pr-opc{font-size:14px;font-weight:500;color:#6b6b73}
   .pr-ayuda{margin:-4px 0 12px;font-size:14px;color:#4a4a52}
+  .pr-ayuda-b{margin:12px 0 0}
   .pr-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
   .pr-chips button{border:1px solid #d9d2d6;background:#fff;border-radius:999px;padding:9px 14px;font:inherit;font-size:14px;font-weight:600;color:#16171a;cursor:pointer}
   .pr-chips button:hover{border-color:#db3978;color:#b0285f}
@@ -198,6 +203,11 @@ const cfg = {
       <span class="t"></span><button type="button" class="x" aria-label="Quitar línea">Quitar</button>`;
     const [d, c, p] = li.querySelectorAll('input');
     d.value = it.d; c.value = String(it.c || 1); p.value = it.p ? String(it.p) : '';
+    d.addEventListener('input', () => {
+      const precio = (cfg.precios || {})[d.value.trim()];
+      if (precio != null && (!p.value || p.dataset.auto === '1')) { p.value = String(precio); p.dataset.auto = '1'; calcular(); }
+    });
+    p.addEventListener('input', () => { p.dataset.auto = ''; });
     li.querySelector('.x')!.addEventListener('click', () => { li.remove(); if (!lista.children.length) fila(); calcular(); });
     ul.append(li);
     return li;
