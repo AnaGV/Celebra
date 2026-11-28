@@ -55,7 +55,21 @@ const cfg = {
       </section>
 
       <section class="pr-box">
-        <h2>3. Ajustes</h2>
+        <h2>3. Servicio <small class="pr-opc">(opcional)</small></h2>
+        <p class="pr-ayuda">Tu trabajo va aparte de los productos: en el PDF sale en su propia tabla, para que el cliente vea qué está pagando.</p>
+        <div class="pr-head" aria-hidden="true"><span>Descripción</span><span>Cant.</span><span>Precio $</span><span>Total</span><span></span></div>
+        <ul class="pr-items" id="pr-serv"></ul>
+        <div class="pr-chips">
+          <button type="button" data-serv="Montaje y decoración">+ Montaje y decoración</button>
+          <button type="button" data-serv="Traslado">+ Traslado</button>
+          <button type="button" data-serv="Desmontaje y retiro">+ Desmontaje y retiro</button>
+          <button type="button" data-serv="">+ Otra línea</button>
+        </div>
+        <datalist id="pr-sug-serv"><option value="Montaje y decoración" /><option value="Traslado" /><option value="Desmontaje y retiro" /><option value="Inflado con helio" /><option value="Diseño personalizado" /></datalist>
+      </section>
+
+      <section class="pr-box">
+        <h2>4. Ajustes</h2>
         <div class="pr-grid">
           <label>Delivery ($)<input name="delivery" type="number" min="0" step="0.5" inputmode="decimal" placeholder="0" /></label>
           <label>Descuento
@@ -122,6 +136,12 @@ const cfg = {
   .pr-items .lbl{font-size:12px;color:#6b6b73;font-weight:500}
   @media (min-width:640px){.pr-items .lbl{display:none}}
   .pr-add{margin-top:12px}
+  .pr-opc{font-size:14px;font-weight:500;color:#6b6b73}
+  .pr-ayuda{margin:-4px 0 12px;font-size:14px;color:#4a4a52}
+  .pr-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .pr-chips button{border:1px solid #d9d2d6;background:#fff;border-radius:999px;padding:9px 14px;font:inherit;font-size:14px;font-weight:600;color:#16171a;cursor:pointer}
+  .pr-chips button:hover{border-color:#db3978;color:#b0285f}
+  #pr-serv:empty{display:none}
   .pr-res dl{display:grid;grid-template-columns:1fr auto;gap:6px 0;margin:0;font-variant-numeric:tabular-nums}
   .pr-res dt{color:#4a4a52;padding-right:16px}.pr-res dd{margin:0;text-align:right;font-weight:600}
   .pr-res .tot{font-size:20px;font-weight:800;color:#16171a;border-top:1px solid #ece6e9;padding-top:8px;margin-top:4px}
@@ -144,6 +164,7 @@ const cfg = {
   const cfg = JSON.parse(raiz.dataset.cfg || '{}');
   const $ = <T extends HTMLElement = HTMLInputElement>(n: string) => raiz.querySelector(`[name="${n}"]`) as unknown as T;
   const lista = document.getElementById('pr-items')!;
+  const servEl = document.getElementById('pr-serv')!;
   const KEY = 'celebra-presupuesto', HIST = 'celebra-presupuestos';
   const CAMPOS = ['cliente', 'tel', 'correo', 'fecha', 'tipo', 'tematica', 'delivery', 'descuento', 'descTipo', 'abono', 'validez', 'tasa', 'notas'];
 
@@ -166,26 +187,30 @@ const cfg = {
     return `${base}-${String(cont[base]).padStart(2, '0')}`;
   }
 
-  function fila(it: Item = { d: '', c: 1, p: 0 }) {
+  function fila(it: Item = { d: '', c: 1, p: 0 }, ul: HTMLElement = lista) {
+    const serv = ul === servEl;
     const li = document.createElement('li');
-    li.innerHTML = `<label class="d"><span class="lbl">Descripción</span><input list="pr-sug" autocomplete="off" placeholder="Ej.: Piñata de Safari (grande)"></label>
+    li.innerHTML = `<label class="d"><span class="lbl">Descripción</span><input list="${serv ? 'pr-sug-serv' : 'pr-sug'}" autocomplete="off" placeholder="${serv ? 'Ej.: Montaje y decoración (2 horas)' : 'Ej.: Piñata de Safari (grande)'}"></label>
       <label><span class="lbl">Cantidad</span><input type="number" min="1" step="1" inputmode="numeric"></label>
       <label><span class="lbl">Precio unitario $</span><input type="number" min="0" step="0.5" inputmode="decimal" placeholder="0"></label>
       <span class="t"></span><button type="button" class="x" aria-label="Quitar línea">Quitar</button>`;
     const [d, c, p] = li.querySelectorAll('input');
     d.value = it.d; c.value = String(it.c || 1); p.value = it.p ? String(it.p) : '';
     li.querySelector('.x')!.addEventListener('click', () => { li.remove(); if (!lista.children.length) fila(); calcular(); });
-    lista.append(li);
+    ul.append(li);
     return li;
   }
 
-  function leerItems(): Item[] {
-    return [...lista.children].map((li) => { const [d, c, p] = li.querySelectorAll('input'); return { d: d.value.trim(), c: n(c.value) || 0, p: n(p.value) }; });
+  function leerItems(ul: HTMLElement = lista): Item[] {
+    return [...ul.children].map((li) => { const [d, c, p] = li.querySelectorAll('input'); return { d: d.value.trim(), c: n(c.value) || 0, p: n(p.value) }; });
   }
 
   function cuentas() {
     const items = leerItems().filter((i) => i.d || i.p);
-    const sub = items.reduce((s, i) => s + i.c * i.p, 0);
+    const serv = leerItems(servEl).filter((i) => i.d || i.p);
+    const subP = items.reduce((s, i) => s + i.c * i.p, 0);
+    const subS = serv.reduce((s, i) => s + i.c * i.p, 0);
+    const sub = subP + subS;
     const del = n($('delivery').value);
     const dv = n($('descuento').value);
     const desc = $<HTMLSelectElement>('descTipo').value === 'pct' ? (sub * Math.min(dv, 100)) / 100 : Math.min(dv, sub);
@@ -193,13 +218,13 @@ const cfg = {
     const abPct = Math.min(100, Math.max(0, n($('abono').value)));
     const abono = Math.round(total * abPct) / 100;
     const tasa = n($('tasa').value);
-    return { items, sub, del, desc, total, abPct, abono, saldo: total - abono, tasa };
+    return { items, serv, subP, subS, sub, del, desc, total, abPct, abono, saldo: total - abono, tasa };
   }
 
   function calcular() {
-    for (const li of lista.children) { const [, c, p] = li.querySelectorAll('input'); (li.querySelector('.t') as HTMLElement).textContent = usd(n(c.value) * n(p.value)); }
+    for (const li of [...lista.children, ...servEl.children]) { const [, c, p] = li.querySelectorAll('input'); (li.querySelector('.t') as HTMLElement).textContent = usd(n(c.value) * n(p.value)); }
     const k = cuentas();
-    const filas: [string, string, string?][] = [['Subtotal', usd(k.sub)]];
+    const filas: [string, string, string?][] = k.serv.length ? [['Productos', usd(k.subP)], ['Servicio', usd(k.subS)]] : [['Subtotal', usd(k.sub)]];
     if (k.del) filas.push(['Delivery', usd(k.del)]);
     if (k.desc) filas.push(['Descuento', '− ' + usd(k.desc)]);
     filas.push(['Total', usd(k.total), 'tot']);
@@ -223,17 +248,18 @@ const cfg = {
   function datos(): Datos {
     const o: Datos = {} as Datos;
     for (const c of CAMPOS) o[c] = ($(c) as any).value;
-    o.items = leerItems(); o.pagos = $('pagos').checked; o.num = num; o.creado = creado;
+    o.items = leerItems(); o.serv = leerItems(servEl); o.pagos = $('pagos').checked; o.num = num; o.creado = creado;
     return o;
   }
   function guardar() { lsSet(KEY, datos()); }
   function cargar(o: Datos | null) {
-    lista.innerHTML = '';
+    lista.innerHTML = ''; servEl.innerHTML = '';
     num = o?.num || nuevoNumero(); creado = o?.creado || new Date().toISOString();
     for (const c of CAMPOS) if (o && o[c] != null && c !== 'tasa') ($(c) as any).value = o[c];
     if (o?.tasa) $('tasa').value = o.tasa;
     if (o && typeof o.pagos === 'boolean') $('pagos').checked = o.pagos;
     (o?.items?.length ? o.items : [undefined]).forEach((i: Item) => fila(i));
+    ((o?.serv || []) as Item[]).forEach((i) => fila(i, servEl));
     calcular();
   }
 
@@ -302,28 +328,33 @@ const cfg = {
     if (!der.length) { doc.setFont('helvetica', 'normal'); doc.setTextColor(...GRIS); doc.text('Por definir', W / 2 + 10, y); }
     y += alto * 15 + 18;
 
-    // Tabla
+    // Tablas: productos y, aparte, el servicio
     const cx = { d: M + 10, c: W - M - 200, p: W - M - 110, t: W - M - 10 };
-    doc.setFillColor(...ROSA); doc.roundedRect(M, y, W - 2 * M, 26, 6, 6, 'F');
-    doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(255, 255, 255);
-    doc.text('Descripción', cx.d, y + 17); doc.text('Cant.', cx.c, y + 17, { align: 'center' });
-    doc.text('Precio', cx.p, y + 17, { align: 'right' }); doc.text('Total', cx.t, y + 17, { align: 'right' });
-    y += 26;
-    doc.setFont('helvetica', 'normal'); doc.setFontSize(10.5); doc.setTextColor(...TINTA);
-    const items = k.items.length ? k.items : [{ d: '—', c: 0, p: 0 }];
-    items.forEach((it, i) => {
-      const lineas = doc.splitTextToSize(it.d || '—', cx.c - cx.d - 30);
-      const h = Math.max(24, lineas.length * 13 + 11);
-      if (y + h > 700) { doc.addPage(); y = M; }
-      if (i % 2 === 0) { doc.setFillColor(...CREMA); doc.rect(M, y, W - 2 * M, h, 'F'); }
-      doc.text(lineas, cx.d, y + 16);
-      doc.text(String(it.c || ''), cx.c, y + 16, { align: 'center' });
-      doc.text(usd(it.p), cx.p, y + 16, { align: 'right' });
-      doc.text(usd(it.c * it.p), cx.t, y + 16, { align: 'right' });
-      y += h;
-    });
-    doc.setDrawColor(236, 230, 233); doc.setLineWidth(1); doc.line(M, y, W - M, y);
-    y += 20;
+    const tabla = (titulo: string, filas: Item[], fondo: [number, number, number]) => {
+      if (y + 60 > 700) { doc.addPage(); y = M; }
+      doc.setFillColor(...fondo); doc.roundedRect(M, y, W - 2 * M, 26, 6, 6, 'F');
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(255, 255, 255);
+      doc.text(titulo, cx.d, y + 17); doc.text('Cant.', cx.c, y + 17, { align: 'center' });
+      doc.text('Precio', cx.p, y + 17, { align: 'right' }); doc.text('Total', cx.t, y + 17, { align: 'right' });
+      y += 26;
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(10.5); doc.setTextColor(...TINTA);
+      filas.forEach((it, i) => {
+        const lineas = doc.splitTextToSize(it.d || '—', cx.c - cx.d - 30);
+        const h = Math.max(24, lineas.length * 13 + 11);
+        if (y + h > 700) { doc.addPage(); y = M; }
+        if (i % 2 === 0) { doc.setFillColor(...CREMA); doc.rect(M, y, W - 2 * M, h, 'F'); }
+        doc.text(lineas, cx.d, y + 16);
+        doc.text(String(it.c || ''), cx.c, y + 16, { align: 'center' });
+        doc.text(usd(it.p), cx.p, y + 16, { align: 'right' });
+        doc.text(usd(it.c * it.p), cx.t, y + 16, { align: 'right' });
+        y += h;
+      });
+      doc.setDrawColor(236, 230, 233); doc.setLineWidth(1); doc.line(M, y, W - M, y);
+      y += 18;
+    };
+    tabla('Productos', k.items.length ? k.items : [{ d: '—', c: 0, p: 0 }], ROSA);
+    if (k.serv.length) tabla('Servicio', k.serv, TINTA);
+    y += 2;
 
     // Totales
     const tx = W - M - 10, lx = W - M - 230;
@@ -331,7 +362,7 @@ const cfg = {
       doc.setFont('helvetica', op.bold ? 'bold' : 'normal'); doc.setFontSize(op.size || 10.5); doc.setTextColor(...(op.color || TINTA));
       doc.text(a, lx, y); doc.text(b, tx, y, { align: 'right' }); y += (op.size || 10.5) + 7;
     };
-    fila('Subtotal', usd(k.sub));
+    if (k.serv.length) { fila('Productos', usd(k.subP)); fila('Servicio', usd(k.subS)); } else fila('Subtotal', usd(k.sub));
     if (k.del) fila('Delivery', usd(k.del));
     if (k.desc) fila('Descuento', '- ' + usd(k.desc));
     y += 2; doc.setDrawColor(...TINTA); doc.setLineWidth(0.8); doc.line(lx, y - 10, tx, y - 10); y += 6;
@@ -351,7 +382,7 @@ const cfg = {
 
     // Datos de pago
     if (d.pagos) {
-      if (y > 620) { doc.addPage(); y = M; }
+      if (y > 640) { doc.addPage(); y = M; }
       doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(...ROSA); doc.text('FORMAS DE PAGO', M, y); y += 15;
       doc.setFontSize(10); doc.setTextColor(...TINTA);
       const pm = cfg.pm || {}, bn = cfg.bn || {};
@@ -365,7 +396,7 @@ const cfg = {
 
     // Notas
     if (d.notas?.trim()) {
-      if (y > 660) { doc.addPage(); y = M; }
+      if (y > 712) { doc.addPage(); y = M; }
       doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(...ROSA); doc.text('NOTAS', M, y); y += 14;
       doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(...GRIS);
       const l = doc.splitTextToSize(d.notas.trim(), W - 2 * M); doc.text(l, M, y); y += l.length * 13;
@@ -414,6 +445,10 @@ const cfg = {
     return false;
   }
 
+  raiz.querySelectorAll<HTMLButtonElement>('[data-serv]').forEach((b) => b.addEventListener('click', () => {
+    const li = fila({ d: b.dataset.serv || '', c: 1, p: 0 }, servEl);
+    (li.querySelectorAll('input')[b.dataset.serv ? 2 : 0] as HTMLInputElement).focus(); calcular();
+  }));
   document.getElementById('pr-add')!.addEventListener('click', () => { const li = fila(); (li.querySelector('input') as HTMLInputElement).focus(); calcular(); });
   raiz.addEventListener('input', calcular);
   raiz.addEventListener('change', calcular);
