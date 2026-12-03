@@ -439,8 +439,12 @@ const fmt = (n: number) => '$' + n.toFixed(2).replace('.', ',');
   function aviso(t: string) { const a = document.getElementById('pr-aviso')!; a.textContent = t; a.hidden = false; setTimeout(() => (a.hidden = true), 6000); }
 
   document.getElementById('pr-dl')!.addEventListener('click', async () => {
+    await actualizarTasa();
     const doc = await hacerPdf(); doc.save(nombreArchivo()); alHistorial(); aviso('PDF descargado. Ahora adjúntalo en el chat del cliente.');
   });
+  // Compartir debe salir rápido después del toque (el teléfono lo exige), así que la tasa se revisa
+  // al apoyar el dedo y al abrir/volver a la página, no esperando aquí.
+  document.getElementById('pr-share')!.addEventListener('pointerdown', () => { actualizarTasa(); });
   document.getElementById('pr-share')!.addEventListener('click', async () => {
     const doc = await hacerPdf(); alHistorial();
     const file = new File([doc.output('blob')], nombreArchivo(), { type: 'application/pdf' });
@@ -476,13 +480,32 @@ const fmt = (n: number) => '$' + n.toFixed(2).replace('.', ',');
   cargar(lsGet(KEY));
   pintarHist();
 
-  // Tasa BCV del día (se puede corregir a mano)
-  fetch('/api/tasa').then((r) => r.json()).then((t) => {
+  // Tasa BCV: se revisa al abrir, cada 30 min, al volver a la pestaña y antes de cada PDF.
+  // Si la escribes a mano, se respeta hasta recargar, pero avisa si no coincide con la del día.
+  let tasaManual = false;
+  $('tasa').addEventListener('input', () => { tasaManual = true; });
+  async function actualizarTasa(): Promise<void> {
     const info = document.getElementById('pr-tasa-info')!;
-    if (t?.tasa) {
-      if (!$('tasa').value) $('tasa').value = String(t.tasa);
-      info.textContent = `BCV hoy: ${t.tasa}${t.fecha ? ' (' + t.fecha + ')' : ''}`;
-    } else info.textContent = 'No pude leer la tasa: escríbela a mano.';
-    $('tasa').placeholder = '0'; calcular();
-  }).catch(() => { $('tasa').placeholder = 'Escríbela a mano'; });
+    const campo = $('tasa');
+    let t: any = null;
+    try { t = await (await fetch('/api/tasa', { cache: 'no-store' })).json(); } catch {}
+    const hora = new Date().toLocaleTimeString('es-VE', { hour: 'numeric', minute: '2-digit' });
+    if (!t?.tasa) { info.textContent = 'No pude revisar la tasa BCV: confírmala a mano antes de enviar.'; info.style.color = '#b0285f'; campo.placeholder = 'Escríbela a mano'; return; }
+    const antes = n(campo.value);
+    if (!tasaManual && antes !== t.tasa) {
+      campo.value = String(t.tasa); calcular();
+      if (antes) aviso(`Tasa BCV actualizada: era ${antes.toLocaleString('es-VE')} y hoy es ${t.tasa.toLocaleString('es-VE')} Bs por $. Los montos en bolívares ya están recalculados.`);
+    }
+    const distinta = tasaManual && antes !== t.tasa;
+    info.style.color = t.vieja || distinta ? '#b0285f' : '';
+    info.textContent = t.vieja
+      ? `Ojo: no pude confirmar la de hoy. Última conocida: ${t.tasa}${t.fecha ? ' (' + t.fecha + ')' : ''}.`
+      : distinta
+        ? `Escribiste ${antes}; la BCV de hoy es ${t.tasa}. Recarga la página para usar la del día.`
+        : `BCV ${t.fecha ? 'del ' + t.fecha : 'de hoy'}: ${t.tasa} · revisada a las ${hora}`;
+    campo.placeholder = '0';
+  }
+  actualizarTasa(); cargarLogo();
+  setInterval(actualizarTasa, 30 * 60e3);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') actualizarTasa(); });
 </script>

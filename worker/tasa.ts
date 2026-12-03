@@ -1,12 +1,12 @@
 /**
  * GET /api/tasa → { tasa, fecha } con el dólar oficial BCV (Bs por USD).
- * Fuente: ve.dolarapi.com (toma el valor del BCV). Se guarda en R2 4 horas;
+ * Fuente: ve.dolarapi.com (toma el valor del BCV). Se guarda en R2 1 hora;
  * si la fuente falla, se usa lo guardado hasta 3 días. Si no hay nada, { tasa: null }
  * y la página pide pagar "a la tasa BCV del día".
  */
 const KEY = 'privado/tasa-bcv.json';
-const FRESCO = 4 * 3600e3, MAXIMO = 3 * 86400e3;
-const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=900' } });
+const FRESCO = 3600e3, MAXIMO = 3 * 86400e3;
+const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=300' } });
 
 export async function tasaBcv(env: any): Promise<Response> {
   let guardada: any = null;
@@ -26,6 +26,7 @@ export async function tasaBcv(env: any): Promise<Response> {
       }
     }
   } catch {}
-  if (guardada && Date.now() - guardada.leida < MAXIMO) return json({ tasa: guardada.tasa, fecha: guardada.fecha });
+  // La fuente falló: se entrega la última conocida, marcada como vieja para que la página avise.
+  if (guardada && Date.now() - guardada.leida < MAXIMO) return json({ tasa: guardada.tasa, fecha: guardada.fecha, vieja: true });
   return json({ tasa: null });
 }
