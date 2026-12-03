@@ -11,6 +11,7 @@
 export const CATEGORIAS = [
   { id: 'lugares', nombre: 'Lugares para la fiesta', icono: '🏡' },
   { id: 'tortas', nombre: 'Tortas y dulces', icono: '🎂' },
+  { id: 'flores', nombre: 'Flores y arreglos florales', icono: '💐' },
   { id: 'pasapalos', nombre: 'Pasapalos y comida', icono: '🥟' },
   { id: 'sonido', nombre: 'Sonido y DJ', icono: '🎵' },
   { id: 'iluminacion', nombre: 'Iluminación', icono: '💡' },
