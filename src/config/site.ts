@@ -79,7 +79,7 @@ export const site = {
       /** Cuenta del negocio desde dic 2026. */
       bank: 'Banco de Venezuela (0102)',
       /** Teléfono afiliado a Pago Móvil de esta cuenta. Vacío = se muestra solo como transferencia. */
-      phone: '',
+      phone: '0422-0552158',
       idDocument: 'V-19.381.324',
       holder: 'Ana Vera',
       /** Para transferencias. */

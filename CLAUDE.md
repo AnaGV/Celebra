@@ -64,7 +64,7 @@ CELEBRA_FORM_KEY (la usa otra parte; no cambiarla), CELEBRA_ADMIN_KEY, IG_APP_ID
 
 ## Libros
 - **Fiestas que se recuerdan** (32 págs., venta por Lemon Squeezy).
-  - Cuenta del negocio (dic 2026): Banco de Venezuela 0102-0606-51-0000074599, titular Ana Vera, V-19.381.324 (src/config/site.ts → payments.pagoMovil). Sin teléfono de Pago Móvil todavía: el checkout lo muestra como «Transferencia en bolívares»; al tener el teléfono, llenar `phone`. Monto en Bs con la tasa BCV de /api/tasa.
+  - Cuenta del negocio (dic 2026): Banco de Venezuela 0102-0606-51-0000074599, titular Ana Vera, V-19.381.324 (src/config/site.ts → payments.pagoMovil). Pago Móvil al 0422-0552158 (si `phone` queda vacío, el checkout lo muestra como «Transferencia en bolívares»). Monto en Bs con la tasa BCV de /api/tasa.
   - Publicado en Lemon Squeezy (tienda 513563, producto 1508631, variante 2348869); checkout conectado en src/config/products.ts y `demoMode: false`.
   - Capítulo gratis SIN n8n (worker/libro.ts): /api/lead guarda el contacto en R2 (leads/), crea el código y envía el PDF con Resend (secreto RESEND_API_KEY; dominio verificado en Resend, región São Paulo). Códigos: con LEMON_API_KEY, únicos FIESTAxxxxxx (20%, 1 uso, 48 h, creados en Lemon y en R2 codigos/); sin ella, el compartido CAPITULO20 (crearlo a mano en Lemon). /api/codigo valida contra R2. Config en src/config/lemon.ts (cambiar variantId al pasar a modo real).
   - n8n descartado (costo). Lo que hacía se hace en el worker: correos con Resend (plantilla única en worker/correo.ts, imágenes en public/img/correo/), CAPI de Meta pendiente (secreto META_CAPI_TOKEN).
