@@ -83,7 +83,7 @@ const fmt = (n: number) => '$' + n.toFixed(2).replace('.', ',');
           <label>Abono para apartar (%)<input name="abono" type="number" min="0" max="100" step="5" inputmode="numeric" value="50" /></label>
           <label>Válida por (días)<input name="validez" type="number" min="1" step="1" inputmode="numeric" value="7" /></label>
           <label>Tasa BCV (Bs por $)<input name="tasa" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Cargando…" /><small id="pr-tasa-info"></small></label>
-          <label class="pr-check"><input name="pagos" type="checkbox" checked /> Incluir datos de pago (Pago Móvil y Binance)</label>
+          <label class="pr-check"><input name="pagos" type="checkbox" checked /> Incluir datos de pago (banco y Binance)</label>
         </div>
         <label class="pr-notas">Notas para el cliente
           <textarea name="notas" rows="3">Los montos en bolívares están calculados con la tasa BCV indicada arriba. Si pagas otro día, se calculan con la tasa BCV de ese día. La fecha queda apartada al recibir el abono.</textarea>
@@ -319,7 +319,7 @@ const fmt = (n: number) => '$' + n.toFixed(2).replace('.', ',');
     doc.setFont('helvetica', 'bold'); doc.setFontSize(22); doc.setTextColor(...TINTA);
     doc.text('Cotización', W - M, y + 12, { align: 'right' });
     doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(...GRIS);
-    const hoy = new Date(creado || Date.now());
+    const hoy = new Date(); // siempre la fecha del día en que se genera el PDF
     const vence = new Date(hoy.getTime() + Math.max(1, n(d.validez)) * 86400e3);
     const f = (x: Date) => x.toLocaleDateString('es-VE', { day: 'numeric', month: 'long', year: 'numeric' });
     doc.text(`N.º ${num}`, W - M, y + 28, { align: 'right' });
@@ -406,9 +406,9 @@ const fmt = (n: number) => '$' + n.toFixed(2).replace('.', ',');
       doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(...ROSA); doc.text('FORMAS DE PAGO', M, y); y += 15;
       doc.setFontSize(10); doc.setTextColor(...TINTA);
       const pm = cfg.pm || {}, bn = cfg.bn || {};
-      doc.setFont('helvetica', 'bold'); doc.text('Pago Móvil', M, y); doc.text('Binance Pay (USDT)', W / 2 + 10, y); y += 14;
+      doc.setFont('helvetica', 'bold'); doc.text(pm.phone ? 'Pago Móvil' : 'Transferencia bancaria', M, y); doc.text('Binance Pay (USDT)', W / 2 + 10, y); y += 14;
       doc.setFont('helvetica', 'normal');
-      const a = [pm.bank, pm.phone && `Teléfono: ${pm.phone}`, pm.idDocument && `C.I.: ${pm.idDocument}`, pm.holder && `Titular: ${pm.holder}`].filter(Boolean) as string[];
+      const a = [pm.bank, pm.phone && `Teléfono: ${pm.phone}`, pm.account && `Cuenta: ${pm.account}`, pm.idDocument && `C.I.: ${pm.idDocument}`, pm.holder && `Titular: ${pm.holder}`].filter(Boolean) as string[];
       const b = [bn.payId && `Pay ID: ${bn.payId}`, bn.accountName && `Usuario: ${bn.accountName}`].filter(Boolean) as string[];
       a.forEach((t, i) => doc.text(t, M, y + i * 13)); b.forEach((t, i) => doc.text(t, W / 2 + 10, y + i * 13));
       y += Math.max(a.length, b.length) * 13 + 12;

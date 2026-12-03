@@ -175,7 +175,9 @@ import { site, countries } from '../config/site';
   const methodInfo: Record<PaymentMethodId, { title: string; sub: string }> = {
     lemon: { title: 'Tarjeta o PayPal', sub: 'Visa, Mastercard, Apple Pay, Google Pay o PayPal. Entrega automática.' },
     binance: { title: 'Binance Pay (USDT)', sub: 'Pagas desde tu app de Binance, sin comisión.' },
-    pago_movil: { title: 'Pago Móvil', sub: 'En bolívares, desde cualquier banco venezolano.' },
+    pago_movil: pay.pagoMovil.phone
+      ? { title: 'Pago Móvil', sub: 'En bolívares, desde cualquier banco venezolano.' }
+      : { title: 'Transferencia en bolívares', sub: 'Desde cualquier banco venezolano, a la tasa BCV del día.' },
     pagar_en_local: { title: 'Pagar al retirar', sub: 'Reservas ahora y pagas en el local de Caripe.' },
   };
 
@@ -368,12 +370,12 @@ import { site, countries } from '../config/site';
           <p class="co-note" data-tasa>Buscando la tasa BCV del día…</p>
           <dl class="ticket-rows" style="margin:0">
             ${copyRow('Banco', pay.pagoMovil.bank)}
-            ${copyRow('Teléfono', pay.pagoMovil.phone)}
+            ${pay.pagoMovil.phone ? copyRow('Teléfono', pay.pagoMovil.phone) : copyRow('Cuenta', pay.pagoMovil.account)}
             ${copyRow('Cédula', pay.pagoMovil.idDocument)}
             ${copyRow('Titular', pay.pagoMovil.holder)}
             <div data-monto-row></div>
           </dl>
-          <p class="co-note">¿Prefieres transferencia? Cuenta Banesco ${esc(pay.pagoMovil.account)} a nombre de ${esc(pay.pagoMovil.holder)}, ${esc(pay.pagoMovil.idDocument)}.</p>
+          ${pay.pagoMovil.phone ? `<p class="co-note">¿Prefieres transferencia? Cuenta ${esc(pay.pagoMovil.bank)} ${esc(pay.pagoMovil.account)} a nombre de ${esc(pay.pagoMovil.holder)}, ${esc(pay.pagoMovil.idDocument)}.</p>` : ''}
         </div>
         <form class="co-form" data-form="pago_movil" novalidate>
           <div class="field">
