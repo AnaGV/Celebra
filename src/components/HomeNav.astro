@@ -17,7 +17,7 @@ const links = [
 ];
 ---
 
-<script is:inline>if(!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('rvjs')</script>
+<script is:inline>if(!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('rvjs');try{if(location.pathname.indexOf('/libro')!==0)sessionStorage.setItem('celebra-web','1')}catch(e){}</script>
 <div class="rainbow" aria-hidden="true"></div>
 <header class="h-nav">
   <div class="h-wrap h-nav-in">

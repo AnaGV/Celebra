@@ -2,6 +2,8 @@
 import Base from '../../layouts/Base.astro';
 import Checkout from '../../components/Checkout.astro';
 import Footer from '../../components/Footer.astro';
+import HomeNav from '../../components/HomeNav.astro';
+import '../../styles/home.css';
 import { site } from '../../config/site';
 import { products, mainProduct } from '../../config/products';
 
@@ -66,14 +68,27 @@ const star = 'M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5
   description="La guía del taller Celebra para organizar el cumpleaños paso a paso: presupuesto, piñata, decoración y el día hora por hora. Ebook en PDF desde USD 5."
 >
   <div class="pg">
+    <script is:inline>
+      // Si la persona viene navegando la web de Celebra, ve el menú de la web arriba.
+      // Si llega directo (anuncio, Instagram, enlace compartido), ve la página del libro enfocada en comprar.
+      (function () {
+        try {
+          var r = document.referrer || '', propia = r.indexOf(location.origin + '/') === 0;
+          var web = /[?&]web=1\b/.test(location.search) || propia || sessionStorage.getItem('celebra-web') === '1';
+          if (web) document.documentElement.classList.add('desde-web');
+        } catch (e) {}
+      })();
+    </script>
+    <div class="home libro-sitenav"><HomeNav /></div>
+    <div class="rainbow libro-rainbow" aria-hidden="true"></div>
     <div class="announce">{paises.map((p) => <span data-solo={p}>{byCountry[p].announce}</span>)}</div>
 
     <header class="nav">
       <div class="wrap nav-in">
         <a class="brand" href="/" aria-label="Celebra, ir a la página principal">
-          <span class="mark" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"><path d={star}></path></svg></span>
-          Celebra
+          <img src="/img/marca/logo.webp" width="1000" height="437" alt="Celebra · Artículos de fiesta" />
         </a>
+        <span class="nav-libro">Fiestas que se recuerdan</span>
         <nav class="nav-links" aria-label="Secciones">
           <a href="#libro">El libro</a>
           {site.capituloGratis && <a href="#muestra">Capítulo gratis</a>}
@@ -499,7 +514,18 @@ const star = 'M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5
   .link:hover{text-decoration-color:var(--ink)}
   .ico{width:22px;height:22px;flex:none;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 
-  .announce{background:var(--ink);color:#ffffff;font-size:14px;text-align:center;padding:10px 20px}
+  .announce{background:#fdeaf2;color:var(--ink);font-size:14px;text-align:center;padding:10px 20px}
+  .pg .brand img{height:60px;width:auto;display:block}
+  @media (max-width:980px){.pg .brand img{height:50px}}
+  html.desde-web .libro-rainbow{display:none}
+  .nav-libro{display:none;font-weight:800;font-size:16px;letter-spacing:-0.01em;margin-right:auto}
+  .libro-sitenav{display:none}
+  /* Llegó navegando la web: menú de Celebra arriba y la barra del libro como submenú */
+  html.desde-web .libro-sitenav{display:contents}
+  html.desde-web .pg .nav{position:static;backdrop-filter:none;-webkit-backdrop-filter:none;background:#fff8f3}
+  html.desde-web .pg .nav .brand{display:none}
+  html.desde-web .nav-libro{display:block}
+  @media (max-width:980px){html.desde-web .h-wa{bottom:calc(88px + env(safe-area-inset-bottom,0px))}}
   .nav{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.92);backdrop-filter:saturate(1.6) blur(12px);-webkit-backdrop-filter:saturate(1.6) blur(12px);border-bottom:1px solid var(--line)}
   .nav-in{display:flex;align-items:center;gap:32px;height:68px}
   .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:22px;letter-spacing:-0.03em;text-decoration:none;color:var(--ink);margin-right:auto}
