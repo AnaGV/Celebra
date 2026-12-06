@@ -490,6 +490,10 @@ const star = 'M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5
   .pg *{box-sizing:border-box}
   .pg ::selection{background:var(--soft);color:var(--ink)}
   .pg a{color:var(--ink)}
+  /* El menú de la web (HomeNav) mantiene sus colores dentro de la página del libro */
+  .pg .h-btn:not(.h-btn-line),.pg .h-btn:not(.h-btn-line):hover{color:#ffffff}
+  .pg .h-links a{color:var(--muted)}
+  .pg .h-links a:hover,.pg .h-links a[aria-current]{color:var(--ink)}
   .pg .wrap{width:100%;max-width:1240px;margin:0 auto;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
   .pg h1,.pg h2,.pg h3{margin:0;font-weight:800;letter-spacing:-0.025em;line-height:1.08;text-wrap:balance;font-family:inherit}
   .pg h2{font-size:clamp(30px,4vw,46px)}
