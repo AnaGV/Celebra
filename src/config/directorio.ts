@@ -54,6 +54,8 @@ export const proveedores: Proveedor[] = [
   { nombre: 'Panadería y Pastelería San José', categorias: ['tortas'], descripcion: 'Panadería tradicional de Caripe con tortas y dulcería al mayor y detal.', zona: 'Caripe', tel: '584249463665', tel2: '584249086298', placeId: 'ChIJpWIPAqQAM4wR0daZJ6SkLEw' },
   { nombre: 'Panadería y Pastelería El Sol de Torrez', categorias: ['tortas'], descripcion: 'Pastelería con tortas y hojaldres, junto a la plaza.', zona: 'Av. Enrique Chaumer', tel: '584140205410', placeId: 'ChIJWbiioCcBM4wRz3FGVgwRkU8' },
   { nombre: 'Panadería y Pastelería La Fuente del Trigo', categorias: ['tortas'], descripcion: 'Panadería y pastelería con espacio para tomar café.', zona: 'Caripe', placeId: 'ChIJ7dla3ZAAM4wR4ESdpkXjMmA' },
+  // Flores
+  { nombre: 'Floristería Xiomara Pacheco', categorias: ['flores'], descripcion: 'Floristería con rosas y arreglos florales para regalos y eventos.', zona: 'Av. Enrique Chaumer', tel: '584249039746', placeId: 'ChIJL7BSJ8ABM4wR0_IVm4hdrB8' },
   // Fotografía
   { nombre: 'SL Fotografía', categorias: ['foto'], descripcion: 'Fotografía de bodas, quince años y eventos.', zona: 'Caripe', tel: '584244472330', placeId: 'ChIJPWsMxqcBM4wR157iqw_dQdQ' },
   // Maquillaje y peinado
