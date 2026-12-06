@@ -95,6 +95,12 @@ export async function adminPedidos(request: Request, env: any, ref?: string): Pr
 export async function adminLibro(request: Request, env: any): Promise<Response> {
   const no = autorizado(request, env); if (no) return no;
   if (request.method === 'GET') {
+    // ?pdf=1 → el archivo, para que Ana descargue la versión que se está enviando.
+    if (new URL(request.url).searchParams.get('pdf') === '1') {
+      const o = await env.FOTOS.get(LIBRO);
+      if (!o) return json({ error: 'Todavía no hay PDF subido.' }, 404);
+      return new Response(o.body, { headers: { 'content-type': 'application/pdf', 'content-disposition': 'attachment; filename="Fiestas-que-se-recuerdan.pdf"', 'cache-control': 'private, no-store' } });
+    }
     const h = await env.FOTOS.head(LIBRO);
     return json({ subido: Boolean(h), bytes: h?.size || 0, fecha: h?.uploaded || null });
   }

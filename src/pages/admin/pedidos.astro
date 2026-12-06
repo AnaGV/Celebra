@@ -32,7 +32,10 @@ import '../../styles/home.css';
         <section class="h-ped-libro" id="libro">
           <h2>PDF del libro</h2>
           <p id="libro-estado">Revisando…</p>
-          <label class="h-btn h-btn-line h-ped-subir">Subir o reemplazar el PDF<input type="file" accept="application/pdf" id="libro-file" hidden /></label>
+          <div class="h-ped-libro-acc">
+            <button type="button" class="h-btn" id="libro-dl" hidden>Descargar el PDF que se está enviando</button>
+            <label class="h-btn h-btn-line h-ped-subir">Subir o reemplazar el PDF<input type="file" accept="application/pdf" id="libro-file" hidden /></label>
+          </div>
           <p class="h-pan-help">Usa siempre la versión final (la misma que subiste a Lemon Squeezy). Al reemplazarlo, los próximos envíos usan el nuevo.</p>
         </section>
       </div>
@@ -55,6 +58,10 @@ import '../../styles/home.css';
     const d = await r.json(); if (!r.ok) throw new Error(d.error || 'Error');
     P = d.pedidos; $('#p-sinlibro').hidden = d.libro; $('#p-sinresend').hidden = d.resend;
     $('#libro-estado').textContent = d.libro ? '✓ El PDF del libro está subido.' : 'Todavía no has subido el PDF del libro.';
+    $('#libro-dl').hidden = !d.libro;
+    if (d.libro) fetch('/api/admin/libro', { headers: H() }).then((r) => r.json()).then((x) => {
+      if (x?.fecha) $('#libro-estado').textContent = `✓ PDF subido el ${new Date(x.fecha).toLocaleDateString('es-VE', { day: 'numeric', month: 'long', year: 'numeric' })} (${(x.bytes / 1048576).toFixed(1)} MB).`;
+    }).catch(() => {});
     pintar();
   }
   function pintar() {
@@ -104,6 +111,18 @@ import '../../styles/home.css';
     }
   }
   document.querySelectorAll<HTMLButtonElement>('.h-ped-filtros button').forEach((b) => b.addEventListener('click', () => { filtro = b.dataset.f!; pintar(); }));
+
+  $('#libro-dl').addEventListener('click', async () => {
+    const b = $<HTMLButtonElement>('#libro-dl'); const txt = b.textContent; b.textContent = 'Descargando…'; b.disabled = true;
+    try {
+      const r = await fetch('/api/admin/libro?pdf=1', { headers: H() });
+      if (!r.ok) throw new Error();
+      const url = URL.createObjectURL(await r.blob());
+      const a = document.createElement('a'); a.href = url; a.download = 'Fiestas-que-se-recuerdan.pdf'; document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+    } catch { $('#libro-estado').textContent = 'No se pudo descargar. Intenta de nuevo.'; }
+    b.textContent = txt; b.disabled = false;
+  });
 
   $<HTMLInputElement>('#libro-file').addEventListener('change', async (e) => {
     const f = (e.target as HTMLInputElement).files?.[0]; if (!f) return;

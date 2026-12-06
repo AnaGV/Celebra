@@ -916,3 +916,5 @@
 .home .h-ped-libro h2{margin:0 0 6px;font-size:18px}
 .home .h-ped-subir{display:inline-flex;cursor:pointer;margin:6px 0}
 @media (max-width:600px){.home .h-ped-datos{grid-template-columns:1fr}.home .h-ped-datos dt{margin-top:6px}.home .h-ped-usd{margin-left:0}}
+
+.home .h-ped-libro-acc{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
