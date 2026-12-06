@@ -171,9 +171,12 @@ const quitar = `https://wa.me/${c.localWhatsapp}?text=${encodeURIComponent('Hola
       (!texto || sinAcentos([p.nombre, p.descripcion, p.zona || '', ...p.categorias.map((id) => nombreCat[id]?.nombre || '')].join(' ')).includes(texto)));
     const total = Math.max(1, Math.ceil(res.length / POR_PAGINA));
     pagina = Math.min(pagina, total);
+    // Al cambiar de página se fija la altura un momento para que la página no salte ni pestañee.
+    if (scroll) lista.style.minHeight = lista.offsetHeight + 'px';
     lista.replaceChildren(...res.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA).map(tarjeta));
+    if (scroll) { lista.classList.remove('is-cambio'); void lista.offsetWidth; lista.classList.add('is-cambio'); }
     vacio.hidden = res.length > 0 || buscaLoNuestro || (soloAl && solo.hidden); // con el filtro de agenda, espera a que carguen
-    info.textContent = res.length ? `${res.length} resultado${res.length === 1 ? '' : 's'}${soloAl ? ' con agenda en línea' : ''}${cat ? ' en ' + nombreCat[cat].nombre : ''}` : '';
+    info.textContent = res.length ? `${res.length} resultado${res.length === 1 ? '' : 's'}${soloAl ? ' con agenda en línea' : ''}${cat ? ' en ' + nombreCat[cat].nombre : ''}${total > 1 ? ` · página ${pagina} de ${total}` : ''}` : '';
     solo.setAttribute('aria-pressed', String(soloAl));
     chips.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cat === cat)));
     pags.replaceChildren();
@@ -184,14 +187,26 @@ const quitar = `https://wa.me/${c.localWhatsapp}?text=${encodeURIComponent('Hola
         b.addEventListener('click', () => { pagina = n; pintar(true); });
         return b;
       };
-      pags.append(btn('‹ Anterior', pagina - 1, false, pagina === 1));
-      for (let i = 1; i <= total; i++) pags.append(btn(String(i), i, i === pagina));
-      pags.append(btn('Siguiente ›', pagina + 1, false, pagina === total));
+      const nums = el('div', 'h-dir-pg-nums');
+      // Con muchas páginas se muestran la primera, la última y las vecinas de la actual.
+      const ver = new Set([1, total, pagina - 1, pagina, pagina + 1].filter((n) => n >= 1 && n <= total));
+      let ultimo = 0;
+      for (let i = 1; i <= total; i++) {
+        if (!ver.has(i)) continue;
+        if (i - ultimo > 1) nums.append(el('span', 'h-dir-pg-gap', '…'));
+        nums.append(btn(String(i), i, i === pagina)); ultimo = i;
+      }
+      pags.append(el('p', 'h-dir-pg-txt', `Página ${pagina} de ${total}`), btn('‹ Anterior', pagina - 1, false, pagina === 1), nums, btn('Siguiente ›', pagina + 1, false, pagina === total));
+      pags.querySelectorAll('.h-dir-pg').forEach((b, i, all) => { if (i === 0 || i === all.length - 1) b.classList.add('h-dir-pg-flecha'); });
     }
     const u = new URLSearchParams();
     if (soloAl) u.set('agenda', '1'); if (cat) u.set('cat', cat); if (q.value.trim()) u.set('q', q.value.trim()); if (pagina > 1) u.set('p', String(pagina));
     history.replaceState(null, '', location.pathname + (u.toString() ? '?' + u : ''));
-    if (scroll) document.getElementById('dir-q')!.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (scroll) {
+      // Lleva al comienzo de los resultados (no al buscador), sin animación larga.
+      lista.scrollIntoView({ behavior: 'instant' as ScrollBehavior, block: 'start' });
+      setTimeout(() => { lista.style.minHeight = ''; }, 400);
+    }
   }
 
   chips.forEach((b) => b.addEventListener('click', () => { cat = b.dataset.cat || ''; pagina = 1; pintar(); }));

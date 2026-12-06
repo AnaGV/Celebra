@@ -496,10 +496,23 @@
 .home .h-dir-maps{font-size:14px;font-weight:600;color:var(--accent);text-align:center;text-decoration:underline;text-underline-offset:3px}
 .home .h-dir-empty{background:#fff7e6;border-radius:18px;padding:22px;display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}
 .home .h-dir-empty p{margin:0;max-width:60ch}
-.home .h-dir-pages{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:24px}
-.home .h-dir-pg{font:inherit;font-weight:600;min-width:44px;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid #e3ddf3;background:#fff;cursor:pointer}
-.home .h-dir-pg.is-on{background:var(--plum);color:#fff;border-color:var(--plum)}
-.home .h-dir-pg:disabled{opacity:.4;cursor:default}
+.home .h-dir-pages{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;margin-top:28px;padding:18px;background:#fff8f3;border-radius:18px}
+.home .h-dir-pages:empty{display:none}
+.home .h-dir-pg-txt{flex-basis:100%;text-align:center;margin:0 0 2px;font-size:14px;font-weight:700;color:var(--muted)}
+.home .h-dir-pg-nums{display:flex;gap:6px;align-items:center}
+.home .h-dir-pg{font:inherit;font-weight:700;min-width:46px;min-height:46px;padding:0 14px;border-radius:999px;border:1.5px solid #d9d2e8;background:#fff;color:var(--ink);cursor:pointer;transition:border-color .15s ease,background .15s ease}
+.home .h-dir-pg:hover:not(:disabled){border-color:var(--rosa);color:var(--rosa-ink)}
+.home .h-dir-pg:focus-visible{outline:3px solid var(--rosa);outline-offset:2px}
+.home .h-dir-pg.is-on{background:var(--rosa-ink);color:#fff;border-color:var(--rosa-ink)}
+.home .h-dir-pg-flecha{border-color:var(--ink)}
+.home .h-dir-pg:disabled{opacity:.3;cursor:default}
+.home .h-dir-pg-gap{padding:0 2px;color:var(--muted);font-weight:700}
+.home .h-dir-grid{scroll-margin-top:16px}
+@media (max-width:980px){.home .h-dir-grid{scroll-margin-top:60px}}
+@media (max-width:640px){.home .h-dir-pg-flecha{flex:1 1 40%}.home .h-dir-pg-nums{order:3;flex-basis:100%;justify-content:center}}
+.home .h-dir-grid.is-cambio>li{animation:dirEntra .25s ease both}
+@keyframes dirEntra{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.home .h-dir-grid.is-cambio>li{animation:none}}
 .home .h-dir-note{font-size:13.5px;color:var(--muted);margin-top:22px;max-width:80ch}
 .home .h-dir-add{background:linear-gradient(110deg,#e3f5ff,#f1ecff);border-radius:24px;padding:32px;display:flex;flex-wrap:wrap;gap:20px;align-items:center;justify-content:space-between}
 .home .h-dir-add p{max-width:60ch;color:#4a4560}
