@@ -23,13 +23,32 @@ const desde = Math.min(...pinatasNavidad.map((p) => p.priceUsd));
         </div>
         <div class="pn-body">
           <b class="pn-name">{p.name}</b>
-          <a class="h-btn h-btn-sm pn-btn" href={wa(p.name, p.priceUsd)} target="_blank" rel="noopener">Pedir por WhatsApp</a>
+          <a class="h-btn h-btn-sm pn-btn" href={wa(p.name, p.priceUsd)} target="_blank" rel="noopener" data-pn-name={p.name} data-pn-price={p.priceUsd}>Pedir por WhatsApp</a>
         </div>
       </li>
     ))}
   </ul>
   <p class="h-fine rv">⏰ Cupos limitados por día · Retiro en Caripe o envío con costo adicional (pregúntanos por WhatsApp).</p>
 </section>
+
+<script>
+  import { track } from '../lib/analytics';
+  const sec = document.getElementById('pinatas');
+  if (sec && 'IntersectionObserver' in window) {
+    const io = new IntersectionObserver((es) => {
+      if (es.some((e) => e.isIntersecting)) {
+        track('ViewContent', { content_name: 'Piñatas navideñas', content_category: 'Navidad' });
+        io.disconnect();
+      }
+    }, { threshold: 0.25 });
+    io.observe(sec);
+  }
+  document.querySelectorAll<HTMLAnchorElement>('[data-pn-name]').forEach((a) => {
+    a.addEventListener('click', () => {
+      track('Contact', { content_name: a.dataset.pnName, value: Number(a.dataset.pnPrice), currency: 'USD', content_category: 'Piñatas navideñas' });
+    });
+  });
+</script>
 
 <style>
   .pn-kick{color:#c8102e}

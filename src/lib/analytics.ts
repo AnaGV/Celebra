@@ -3,7 +3,7 @@
  * El evento Purchase definitivo debe enviarse desde el servidor (Conversions API)
  * cuando el webhook confirme el pago, usando el mismo eventID para deduplicar.
  */
-type MetaEvent = 'ViewContent' | 'InitiateCheckout' | 'AddPaymentInfo' | 'Lead' | 'Purchase';
+type MetaEvent = 'ViewContent' | 'InitiateCheckout' | 'AddPaymentInfo' | 'Lead' | 'Purchase' | 'Contact';
 
 declare global {
   interface Window {
