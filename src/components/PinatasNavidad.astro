@@ -1,0 +1,54 @@
+---
+import { site } from '../config/site';
+import { pinatasNavidad } from '../config/navidad';
+
+const num = site.contact.localWhatsapp;
+const wa = (name: string, price: number) =>
+  `https://wa.me/${num}?text=${encodeURIComponent(`¡Hola Celebra! 🎄 Quiero la piñata navideña «${name}» de $${price}. ¿Para qué día me la pueden tener?`)}`;
+const desde = Math.min(...pinatasNavidad.map((p) => p.priceUsd));
+---
+
+<section class="h-sec h-wrap pn" id="pinatas" aria-labelledby="pn-t">
+  <div class="h-head rv">
+    <span class="h-kicker pn-kick">Piñatas navideñas</span>
+    <h2 id="pn-t">Elige tu piñata <span class="pn-desde">desde ${desde}</span></h2>
+    <p>Hechas a mano en nuestro taller de Caripe. Toca la que te guste y pídela por WhatsApp: te la tenemos lista antes del 24.</p>
+  </div>
+  <ul class="pn-grid">
+    {pinatasNavidad.map((p, i) => (
+      <li class="pn-card rv" style={`--d:${i * 60}ms`}>
+        <div class="pn-img">
+          <img src={p.img} alt={p.alt} width="720" height="720" loading={i < 2 ? 'eager' : 'lazy'} />
+          <span class="pn-price">${p.priceUsd}</span>
+        </div>
+        <div class="pn-body">
+          <b class="pn-name">{p.name}</b>
+          <a class="h-btn h-btn-sm pn-btn" href={wa(p.name, p.priceUsd)} target="_blank" rel="noopener">Pedir por WhatsApp</a>
+        </div>
+      </li>
+    ))}
+  </ul>
+  <p class="h-fine rv">⏰ Cupos limitados por día · Solo retiro en el local de Caripe.</p>
+</section>
+
+<style>
+  .pn-kick{color:#c8102e}
+  .pn-desde{display:inline-block;margin-left:6px;padding:2px 12px;border-radius:999px;background:#c8102e;color:#fff;font-size:.6em;vertical-align:middle;white-space:nowrap}
+  .pn-grid{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+  .pn-card{display:flex;flex-direction:column;border-radius:18px;background:#fff;border:1.5px solid var(--line);overflow:hidden}
+  .pn-img{position:relative;aspect-ratio:1/1;background:#f6f2ee}
+  .pn-img img{width:100%;height:100%;object-fit:cover;display:block}
+  .pn-price{position:absolute;top:10px;left:10px;padding:4px 12px;border-radius:999px;background:#c8102e;color:#fff;font-weight:800;font-size:18px;box-shadow:0 6px 14px -6px rgba(0,0,0,.45)}
+  .pn-body{display:flex;flex-direction:column;gap:10px;padding:14px 14px 16px}
+  .pn-name{font-size:17px;line-height:1.25}
+  .pn-btn{background:#1f9d55;width:100%;font-size:15px}
+  .pn-btn:hover{box-shadow:0 10px 24px -12px #1f9d55}
+  @media (max-width:980px){.pn-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media (max-width:560px){
+    .pn-grid{gap:12px}
+    .pn-body{padding:10px 10px 12px;gap:8px}
+    .pn-name{font-size:15px}
+    .pn-btn{min-height:40px;padding:0 8px;font-size:13px}
+    .pn-price{font-size:15px;top:8px;left:8px;padding:3px 10px}
+  }
+</style>
