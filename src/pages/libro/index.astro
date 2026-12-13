@@ -81,7 +81,6 @@ const star = 'M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5
     </script>
     <div class="home libro-sitenav"><HomeNav /></div>
     <div class="rainbow libro-rainbow" aria-hidden="true"></div>
-    <div class="announce">{paises.map((p) => <span data-solo={p}>{byCountry[p].announce}</span>)}</div>
 
     <header class="nav">
       <div class="wrap nav-in">
@@ -93,11 +92,11 @@ const star = 'M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5
           <a href="#libro">El libro</a>
           {site.capituloGratis && <a href="#muestra">Capítulo gratis</a>}
           <a href="#preguntas">Preguntas</a>
-          <a href="#local">Local en Caripe</a>
         </nav>
         <button type="button" class="btn btn-sm" data-buy={ebook.id}>Comprar</button>
       </div>
     </header>
+    <div class="announce">{paises.map((p) => <span data-solo={p}>{byCountry[p].announce}</span>)}</div>
 
     <main id="inicio">
       <div class="wrap">
@@ -363,7 +362,7 @@ const star = 'M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5
         </section>
 
         <section class="sec" id="local" aria-labelledby="local-h">
-          <div class="sec-head"><h2 id="local-h">Visítanos en Caripe</h2></div>
+          <div class="sec-head"><h2 id="local-h">¿Lo quieres impreso?</h2><p>Te lo imprimimos y lo retiras en nuestro local en La Frontera - Caripe. La versión impresa es solo en el local.</p></div>
           <div class="local">
             <div class="map" role="img" aria-label="Mapa de referencia del local">
               <div class="map-roads"></div>
@@ -526,7 +525,9 @@ const star = 'M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5
   .libro-sitenav{display:none}
   /* Llegó navegando la web: menú de Celebra arriba y la barra del libro como submenú */
   html.desde-web .libro-sitenav{display:contents}
+  html.desde-web .libro-sitenav .h-nav{position:relative}
   html.desde-web .pg .nav{position:static;backdrop-filter:none;-webkit-backdrop-filter:none;background:#fff8f3}
+  @media (min-width:981px){html.desde-web .pg .nav{position:sticky;top:0;background:rgba(255,248,243,.94)}}
   html.desde-web .pg .nav .brand{display:none}
   html.desde-web .nav-libro{display:block}
   @media (max-width:980px){html.desde-web .h-wa{bottom:calc(88px + env(safe-area-inset-bottom,0px))}}
