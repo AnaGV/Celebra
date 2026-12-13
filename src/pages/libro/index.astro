@@ -31,7 +31,7 @@ const M = {
 };
 type K = keyof typeof M;
 // Tarjeta/PayPal apagado mientras se conecta el reemplazo de Lemon Squeezy: poner en true al volver.
-const TARJETA = false;
+const TARJETA = true;
 const byCountry: Record<'VE' | 'CL' | 'OTRO', { methods: K[]; hero: string[]; announce: string; t: string; s: string; d: string }> = TARJETA ? {
   VE: { methods: ['pm', 'bn', 'cd', 'pp', 'lc'], hero: ['Pago Móvil', 'Binance', 'Tarjeta', 'PayPal'], announce: 'En Venezuela pagas con Pago Móvil, Binance o tarjeta. El ebook llega a tu email.', t: 'Pagas en bolívares o USDT', s: 'Pago Móvil, Binance o tarjeta', d: 'Al confirmar tu pago' },
   CL: { methods: ['cd', 'ap', 'pp', 'bn'], hero: ['Tarjeta', 'Apple Pay', 'PayPal', 'Binance'], announce: 'Recibe el ebook en tu email al instante. Pagas con tarjeta, PayPal o Binance.', t: 'Pagas con tu tarjeta', s: 'Visa, Mastercard o PayPal', d: 'Al instante tras pagar' },

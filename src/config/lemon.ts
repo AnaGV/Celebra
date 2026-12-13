@@ -15,4 +15,7 @@ export const lemon = {
    * Hay que crearlo a mano en Lemon Squeezy (Discounts): mismo %, solo el libro, sin límite de usos.
    */
   codigoCompartido: 'CAPITULO20',
+  /** Códigos únicos FIESTAxxxxxx creados en Lemon. Apagado: desde dic 2026 se cobra en Gumroad,
+   *  donde existe solo CAPITULO20 (Checkout → Discounts). */
+  codigosUnicos: false,
 };

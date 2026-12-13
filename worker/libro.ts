@@ -34,7 +34,7 @@ const descuentoUsd = (pct: number) => Math.round(mainProduct.priceUsd * pct) / 1
 
 /** Crea el descuento en Lemon Squeezy. Devuelve true si quedó creado. */
 async function crearEnLemon(env: any, codigo: string, vence: Date): Promise<boolean> {
-  if (!env.LEMON_API_KEY) return false;
+  if (!lemon.codigosUnicos || !env.LEMON_API_KEY) return false;
   try {
     const r = await fetch('https://api.lemonsqueezy.com/v1/discounts', {
       method: 'POST',

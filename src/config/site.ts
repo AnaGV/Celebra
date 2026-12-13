@@ -57,11 +57,11 @@ export const site = {
   payments: {
     /** Métodos visibles según el país del comprador. El orden es el orden en pantalla. */
     byCountry: {
-      // Tarjeta/PayPal ('lemon') oculto: Lemon Squeezy rechazó la tienda (nov 2026). Volver a agregar
-      // el método cuando esté conectado el reemplazo (Gumroad u otro).
-      VE: ['binance', 'pago_movil'],
-      CL: ['binance'],
-      OTRO: ['binance'],
+      // 'lemon' = «Tarjeta o PayPal». Desde dic 2026 lo cobra Gumroad (products.ts → gumroadUrl);
+      // el id quedó como 'lemon' para no tocar pedidos ni textos viejos.
+      VE: ['binance', 'pago_movil', 'lemon'],
+      CL: ['lemon', 'binance'],
+      OTRO: ['lemon', 'binance'],
     } satisfies Record<CountryCode, PaymentMethodId[]>,
 
     lemon: {

@@ -13,8 +13,10 @@ export type Product = {
   countries: CountryCode[] | 'ALL';
   /** Si se define, reemplaza los métodos de pago del país para este producto. */
   methods?: PaymentMethodId[];
-  /** URL de checkout de Lemon Squeezy (Share → Checkout link). Vacío = modo demo. */
+  /** URL de checkout de Lemon Squeezy (ya no se usa: Lemon cerró tiendas nuevas en nov 2026). */
   lemonCheckoutUrl?: string;
+  /** Producto en Gumroad (tarjeta, PayPal, Apple Pay, Google Pay). El código va al final: /l/fiestas/CAPITULO20. */
+  gumroadUrl?: string;
 };
 
 export const products: Product[] = [
@@ -23,11 +25,11 @@ export const products: Product[] = [
     kind: 'digital',
     name: 'Fiestas que se recuerdan (ebook)',
     shortName: 'Ebook',
-    priceUsd: 5, // igual a CLP 5.000 en Lemon Squeezy (dólar ~985 CLP, nov 2026)
+    priceUsd: 5, // mismo precio en Gumroad
     format: 'PDF · 32 páginas',
     delivery: 'Llega a tu email apenas se confirma el pago',
     countries: 'ALL',
-    lemonCheckoutUrl: 'https://celebra.lemonsqueezy.com/checkout/buy/7938fb4c-3f2c-48f3-84db-dd0a7c628a87',
+    gumroadUrl: 'https://celebration47.gumroad.com/l/fiestas',
   },
   {
     id: 'libro-fisico-caripe',

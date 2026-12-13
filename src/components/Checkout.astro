@@ -239,7 +239,7 @@ import { site, countries } from '../config/site';
         setCodeMsg(out.mensaje ?? 'Ese código no es válido.', false);
       }
     } catch {
-      // Sin el validador (n8n): con tarjeta o PayPal, Lemon Squeezy revisa el código en su página de pago.
+      // Sin el validador: con tarjeta o PayPal, Gumroad revisa el código en su página de pago.
       if (state.method === 'lemon' && product().kind === 'digital') {
         state.code = codigo;
         state.discount = 0;
@@ -321,13 +321,8 @@ import { site, countries } from '../config/site';
     if (state.method === 'lemon') {
       panel.innerHTML = `
         <form class="co-form" data-form="lemon" novalidate>
-          <div class="field">
-            <label for="co-email-lemon">Email para recibir el ebook</label>
-            <input id="co-email-lemon" class="input" type="email" name="email" autocomplete="email" inputmode="email" placeholder="tu@email.com" />
-            <span class="hint">Opcional: si lo dejas vacío, lo pides en el siguiente paso.</span>
-          </div>
-          <button class="btn btn-block" type="submit">Pagar ${usd(price)}</button>
-          <p class="co-note">Se abrirá el pago seguro de Lemon Squeezy. Recibirás el ebook y tu recibo por email al instante.</p>
+          <button class="btn btn-block" type="submit">Pagar ${usd(price)} con tarjeta o PayPal</button>
+          <p class="co-note">Se abre el pago seguro de Gumroad${state.code ? `, con tu código ${esc(state.code)} ya puesto` : ''}. Ahí escribes tu email y recibes el ebook y tu recibo al instante.</p>
         </form>`;
       return;
     }
@@ -539,7 +534,7 @@ import { site, countries } from '../config/site';
 
   function openLemon(p: Product, email?: string) {
     const inApp = isInAppBrowser();
-    if (site.demoMode || !p.lemonCheckoutUrl) {
+    if (site.demoMode || (!p.lemonCheckoutUrl && !p.gumroadUrl)) {
       showResult(`
         <div class="co-success">
           ${checkIcon}
@@ -553,6 +548,15 @@ import { site, countries } from '../config/site';
           ${demoNote}
           ${closeBtn}
         </div>`);
+      return;
+    }
+    if (p.gumroadUrl) {
+      // Gumroad: el código va al final de la ruta (…/l/fiestas/CAPITULO20); wanted=true abre directo el pago.
+      const g = new URL(p.gumroadUrl.replace(/\/$/, '') + (state.code ? '/' + encodeURIComponent(state.code) : ''));
+      g.searchParams.set('wanted', 'true');
+      void inApp; void email;
+      try { dialog.close(); } catch {}
+      window.location.href = g.toString();
       return;
     }
     const url = new URL(p.lemonCheckoutUrl);
